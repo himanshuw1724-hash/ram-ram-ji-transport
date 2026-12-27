@@ -75,6 +75,45 @@ app.get('/index.html', requireAdminAuth, (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
+// Helper to split a fixed fee into parts that stay within the personal UPI scanner limit (<= ₹2,000)
+function buildFixedFeeSplitPlan(totalAmount, maxLimit = 2000) {
+  const safeTotal = Math.max(0, Math.round(Number(totalAmount || 0) * 100) / 100);
+  const safeLimit = Math.min(2000, Math.max(100, Math.floor(Number(maxLimit) || 2000)));
+  const amounts = [];
+
+  if (safeTotal <= 0) {
+    return { isSplit: false, maxPerScan: safeLimit, totalAmount: 0, parts: [] };
+  }
+
+  let remaining = safeTotal;
+  while (remaining > 0.001) {
+    const chunk = remaining > safeLimit ? safeLimit : Math.round(remaining * 100) / 100;
+    amounts.push(chunk);
+    remaining = Math.round((remaining - chunk) * 100) / 100;
+  }
+
+  return {
+    isSplit: amounts.length > 1,
+    maxPerScan: safeLimit,
+    totalAmount: safeTotal,
+    amounts
+  };
+}
+
+// Helper to resolve an uploaded amount-specific scanner if admin configured one for exact amount
+function findAmountScanner(customAmountScanners, amount) {
+  if (!customAmountScanners || typeof customAmountScanners !== 'object') return null;
+  const num = Number(amount);
+  if (isNaN(num)) return null;
+  const keysToTry = [String(num), num.toFixed(2), String(Math.round(num))];
+  for (const key of keysToTry) {
+    if (customAmountScanners[key] && customAmountScanners[key].image) {
+      return customAmountScanners[key];
+    }
+  }
+  return null;
+}
+
 // Helper to construct UPI URI and QR Data URL
 async function generatePaymentQr(upiId, payeeName, amount, note, merchantOptions = {}) {
   try {
@@ -142,6 +181,61 @@ async function generatePaymentQr(upiId, payeeName, amount, note, merchantOptions
     console.error('QR generation error:', err);
     return { upiUri: '', qrDataUrl: '' };
   }
+}
+
+// Helper to build fixed-fee QR entries for each split part (each <= ₹2,000 for personal scanners)
+async function generateSplitParts(upiId, payeeName, totalAmount, baseNote, maxLimit, customAmountScanners, merchantOptions = {}) {
+  const isMerchant = merchantOptions.accountType === 'merchant' && Boolean(merchantOptions.merchantUpiId);
+  if (isMerchant) {
+    const singleAmt = Number(totalAmount || 0);
+    const singleQr = await generatePaymentQr(upiId, payeeName, singleAmt, baseNote, merchantOptions);
+    return {
+      isSplit: false,
+      maxPerScan: null,
+      totalAmount: singleAmt,
+      parts: [{
+        partNumber: 1,
+        totalParts: 1,
+        amount: singleAmt,
+        label: `Full Fee`,
+        note: baseNote,
+        upiUri: singleQr.dynamicUri,
+        qrDataUrl: singleQr.dynamicQrDataUrl,
+        customAmountScanner: null
+      }]
+    };
+  }
+
+  const plan = buildFixedFeeSplitPlan(totalAmount, maxLimit);
+  const parts = [];
+
+  for (let i = 0; i < plan.amounts.length; i++) {
+    const partAmt = plan.amounts[i];
+    const partNum = i + 1;
+    const partSuffix = plan.amounts.length > 1 ? ` P${partNum}of${plan.amounts.length}` : '';
+    const partNote = `${baseNote}${partSuffix}`.replace(/[^a-zA-Z0-9 -]/g, ' ').substring(0, 50);
+    const partQr = await generatePaymentQr(upiId, payeeName, partAmt, partNote, merchantOptions);
+    const exactScanner = findAmountScanner(customAmountScanners, partAmt);
+
+    parts.push({
+      partNumber: partNum,
+      totalParts: plan.amounts.length,
+      amount: partAmt,
+      label: plan.amounts.length > 1 ? `Part ${partNum} of ${plan.amounts.length}` : `Fixed Fee`,
+      note: partNote,
+      upiUri: partQr.dynamicUri,
+      qrDataUrl: partQr.dynamicQrDataUrl,
+      customAmountScanner: exactScanner ? exactScanner.image : null,
+      customAmountScannerLabel: exactScanner ? (exactScanner.label || '') : ''
+    });
+  }
+
+  return {
+    isSplit: plan.isSplit,
+    maxPerScan: plan.maxPerScan,
+    totalAmount: plan.totalAmount,
+    parts
+  };
 }
 
 // ==========================================
@@ -391,19 +485,51 @@ app.get('/api/pay/:token', async (req, res) => {
       ? (settings.merchantBusinessName || settings.businessName || 'RAM RAM JI TRANSPORT')
       : (settings.upiPayeeName || 'HIMANSHU  WALIA');
 
+    const personalScannerLimit = Math.min(2000, Math.max(100, Math.floor(Number(settings.personalScannerLimit) || 2000)));
+    const splitAboveLimit = settings.splitAboveLimit !== undefined ? Boolean(settings.splitAboveLimit) : true;
+    const customAmountScanners = (settings.customAmountScanners && typeof settings.customAmountScanners === 'object')
+      ? settings.customAmountScanners
+      : {};
+    const customQrDisplayMode = settings.customQrDisplayMode || 'uploaded_first';
+
+    const merchantOptions = {
+      accountType: isMerchant ? 'merchant' : 'personal',
+      merchantUpiId: settings.merchantUpiId,
+      merchantBusinessName: settings.merchantBusinessName || settings.businessName,
+      merchantMcc: settings.merchantMcc || '4111',
+      merchantProvider: settings.merchantProvider || 'Paytm for Business'
+    };
+
     const qrInfo = await generatePaymentQr(
       activeUpiId,
       activePayeeName,
       totalAmount,
       note,
-      {
-        accountType: settings.accountType || 'merchant',
-        merchantUpiId: settings.merchantUpiId,
-        merchantBusinessName: settings.merchantBusinessName || settings.businessName,
-        merchantMcc: settings.merchantMcc || '4111',
-        merchantProvider: settings.merchantProvider || 'Paytm for Business'
-      }
+      merchantOptions
     );
+
+    const splitPlan = (!isMerchant && splitAboveLimit)
+      ? await generateSplitParts(activeUpiId, activePayeeName, totalAmount, note, personalScannerLimit, customAmountScanners, merchantOptions)
+      : {
+          isSplit: false,
+          maxPerScan: isMerchant ? null : personalScannerLimit,
+          totalAmount: Number(totalAmount || 0),
+          parts: [{
+            partNumber: 1,
+            totalParts: 1,
+            amount: Number(totalAmount || 0),
+            label: 'Fixed Fee',
+            note,
+            upiUri: qrInfo.dynamicUri,
+            qrDataUrl: qrInfo.dynamicQrDataUrl,
+            customAmountScanner: !isMerchant && findAmountScanner(customAmountScanners, totalAmount)
+              ? findAmountScanner(customAmountScanners, totalAmount).image
+              : null,
+            customAmountScannerLabel: !isMerchant && findAmountScanner(customAmountScanners, totalAmount)
+              ? (findAmountScanner(customAmountScanners, totalAmount).label || '')
+              : ''
+          }]
+        };
 
     const parentView = {
       token: student.token,
@@ -456,13 +582,13 @@ app.get('/api/pay/:token', async (req, res) => {
         ownerPhone: settings.ownerPhone,
         upiId: settings.upiId,
         upiPayeeName: settings.upiPayeeName,
-        accountType: settings.accountType || 'merchant',
+        accountType: isMerchant ? 'merchant' : 'personal',
         merchantProvider: settings.merchantProvider || 'Paytm for Business',
         merchantUpiId: settings.merchantUpiId || '',
         merchantBusinessName: settings.merchantBusinessName || settings.businessName || 'RAM RAM JI TRANSPORT',
         merchantMcc: settings.merchantMcc || '4111',
         merchantMid: settings.merchantMid || '',
-        merchantVerified: settings.merchantVerified !== undefined ? settings.merchantVerified : true,
+        merchantVerified: Boolean(isMerchant && settings.merchantVerified),
         bankName: settings.bankName || 'YES Bank',
         bankAccountName: settings.bankAccountName || 'HIMANSHU WALIA',
         bankAccountNumber: settings.bankAccountNumber || '14610100012345',
@@ -470,7 +596,11 @@ app.get('/api/pay/:token', async (req, res) => {
         bankAccountType: settings.bankAccountType || 'Current Account',
         bankBranch: settings.bankBranch || 'Civil Lines / City Branch',
         currencySymbol: settings.currencySymbol || '₹',
-        scannerImage: settings.scannerImage || '/scanner.png'
+        scannerImage: settings.scannerImage || '/scanner.png',
+        useCustomQr: Boolean(settings.useCustomQr),
+        customQrDisplayMode,
+        personalScannerLimit,
+        splitAboveLimit
       },
       payment: {
         upiUri: qrInfo.dynamicUri,
@@ -480,11 +610,19 @@ app.get('/api/pay/:token', async (req, res) => {
         cleanQrDataUrl: qrInfo.cleanQrDataUrl,
         dynamicQrDataUrl: qrInfo.dynamicQrDataUrl,
         scannerImage: settings.scannerImage || '/scanner.png',
-        useCustomQr: !!settings.useCustomQr,
+        useCustomQr: Boolean(settings.useCustomQr),
+        customQrDisplayMode,
+        personalScannerLimit,
+        splitAboveLimit,
+        splitPlan,
+        customAmountScanners,
+        exactAmountScanner: !isMerchant && findAmountScanner(customAmountScanners, totalAmount)
+          ? findAmountScanner(customAmountScanners, totalAmount).image
+          : null,
         payeeName: activePayeeName,
         upiId: activeUpiId,
         isMerchantAccount: isMerchant,
-        accountType: settings.accountType || 'merchant',
+        accountType: isMerchant ? 'merchant' : 'personal',
         merchantProvider: settings.merchantProvider || 'Paytm for Business',
         merchantUpiId: settings.merchantUpiId || '',
         merchantBusinessName: settings.merchantBusinessName || settings.businessName || 'RAM RAM JI TRANSPORT',
@@ -1512,10 +1650,10 @@ app.post('/api/settings', (req, res) => {
   }
 });
 
-// Upload and change QR code image
+// Upload and change QR code image (main uploaded scanner OR fixed-amount scanner up to ₹2,000)
 app.post('/api/settings/upload-qr', (req, res) => {
   try {
-    const { imageBase64 } = req.body;
+    const { imageBase64, fixedAmount, label, detectedUpiId, detectedPayeeName } = req.body;
     if (!imageBase64) {
       return res.status(400).json({ success: false, error: 'No image data provided' });
     }
@@ -1525,15 +1663,61 @@ app.post('/api/settings/upload-qr', (req, res) => {
       return res.status(400).json({ success: false, error: 'Invalid image format' });
     }
 
-    const mimeType = matches[1];
-    let ext = 'png';
-    if (mimeType.includes('jpeg') || mimeType.includes('jpg')) ext = 'jpg';
-    else if (mimeType.includes('webp')) ext = 'webp';
+    const mimeType = matches[1].toLowerCase();
+    let ext = null;
+    if (mimeType === 'image/png') ext = 'png';
+    else if (mimeType === 'image/jpeg' || mimeType === 'image/jpg') ext = 'jpg';
+    else if (mimeType === 'image/webp') ext = 'webp';
+    else {
+      return res.status(400).json({ success: false, error: 'Only PNG, JPG, or WEBP images are allowed.' });
+    }
 
     const buffer = Buffer.from(matches[2], 'base64');
+    if (buffer.length > 10 * 1024 * 1024) {
+      return res.status(400).json({ success: false, error: 'Image size must be under 10MB.' });
+    }
+
     const uploadsDir = path.join(__dirname, 'public', 'uploads');
     if (!fs.existsSync(uploadsDir)) {
       fs.mkdirSync(uploadsDir, { recursive: true });
+    }
+
+    // If fixedAmount is provided, store it as an amount-specific fixed-fee scanner (must be <= ₹2,000)
+    if (fixedAmount !== undefined && fixedAmount !== null && String(fixedAmount).trim() !== '') {
+      const amtNum = Number(fixedAmount);
+      if (isNaN(amtNum) || amtNum <= 0 || amtNum > 2000) {
+        return res.status(400).json({
+          success: false,
+          error: 'Fixed-fee scanner amount must be between ₹1 and ₹2,000 for personal (non-merchant) UPI accounts.'
+        });
+      }
+      const amtKey = String(Math.round(amtNum * 100) / 100);
+      const safeKey = amtKey.replace(/[^0-9.]/g, '').replace('.', '_');
+      const filename = `fixed-qr-${safeKey}-${Date.now()}.${ext}`;
+      const filePath = path.join(uploadsDir, filename);
+      fs.writeFileSync(filePath, buffer);
+
+      const relativeUrl = `/uploads/${filename}`;
+      const current = db.getSettings();
+      const customAmountScanners = { ...(current.customAmountScanners || {}) };
+
+      // Clean up old file if overwritten
+      if (customAmountScanners[amtKey] && customAmountScanners[amtKey].image) {
+        const oldPath = path.join(__dirname, 'public', customAmountScanners[amtKey].image.replace(/^\/+/, ''));
+        if (oldPath.startsWith(uploadsDir) && fs.existsSync(oldPath)) {
+          try { fs.unlinkSync(oldPath); } catch (_) {}
+        }
+      }
+
+      customAmountScanners[amtKey] = {
+        amount: Number(amtKey),
+        image: relativeUrl,
+        label: String(label || `Fixed ₹${amtKey} Scanner`).trim().substring(0, 60),
+        updatedAt: new Date().toISOString()
+      };
+
+      const updated = db.updateSettings({ customAmountScanners });
+      return res.json({ success: true, fixedAmount: Number(amtKey), scannerImage: relativeUrl, data: updated });
     }
 
     const filename = `custom-qr-${Date.now()}.${ext}`;
@@ -1541,11 +1725,50 @@ app.post('/api/settings/upload-qr', (req, res) => {
     fs.writeFileSync(filePath, buffer);
 
     const relativeUrl = `/uploads/${filename}`;
-    const updated = db.updateSettings({ scannerImage: relativeUrl, useCustomQr: true });
+    const patch = {
+      scannerImage: relativeUrl,
+      useCustomQr: true
+    };
+    if (detectedUpiId && String(detectedUpiId).includes('@')) {
+      patch.upiId = String(detectedUpiId).trim();
+    }
+    if (detectedPayeeName && String(detectedPayeeName).trim()) {
+      patch.upiPayeeName = String(detectedPayeeName).trim();
+    }
+    const updated = db.updateSettings(patch);
 
     res.json({ success: true, scannerImage: relativeUrl, data: updated });
   } catch (err) {
     console.error('Error uploading QR code:', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Delete an amount-specific uploaded scanner
+app.post('/api/settings/delete-amount-qr', (req, res) => {
+  try {
+    const { fixedAmount } = req.body;
+    const amtKey = String(fixedAmount || '').trim();
+    if (!amtKey) {
+      return res.status(400).json({ success: false, error: 'Missing fixedAmount' });
+    }
+
+    const current = db.getSettings();
+    const customAmountScanners = { ...(current.customAmountScanners || {}) };
+    if (customAmountScanners[amtKey]) {
+      const uploadsDir = path.join(__dirname, 'public', 'uploads');
+      const oldRel = customAmountScanners[amtKey].image || '';
+      const oldPath = path.join(__dirname, 'public', oldRel.replace(/^\/+/, ''));
+      if (oldRel.startsWith('/uploads/') && oldPath.startsWith(uploadsDir) && fs.existsSync(oldPath)) {
+        try { fs.unlinkSync(oldPath); } catch (_) {}
+      }
+      delete customAmountScanners[amtKey];
+    }
+
+    const updated = db.updateSettings({ customAmountScanners });
+    res.json({ success: true, data: updated });
+  } catch (err) {
+    console.error('Error deleting fixed-amount QR:', err);
     res.status(500).json({ success: false, error: err.message });
   }
 });
