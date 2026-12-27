@@ -388,89 +388,126 @@
             <!-- OPTION 1: 100% RISK-FREE UPI & VERIFIED SCANNABLE QR CODE -->
             <div id="paymentModeUpiContainer" class="space-y-3.5">
               
-              <!-- 🛡️ ZERO-RISK MERCHANT / ACCOUNT VERIFICATION ADVISORY -->
+              <!-- 🛡️ ZERO-RISK ACCOUNT / PERSONAL SCANNER ADVISORY -->
               <div id="upiRiskAdvisoryBanner" class="bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-50 border border-emerald-300 rounded-2xl p-3 text-left space-y-1 shadow-2xs max-w-[320px] mx-auto">
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between gap-2">
                   <span id="advisoryTitle" class="text-[10px] font-black uppercase tracking-wider text-emerald-950 flex items-center gap-1">
-                    <span>🛡️</span> <span id="advisoryTitleText">100% Zero-Risk Merchant Payment</span>
+                    <span>🛡️</span> <span id="advisoryTitleText">Personal UPI Scanner (Up to ₹2,000 / scan)</span>
                   </span>
-                  <span id="advisoryBadge" class="text-[9px] font-black bg-emerald-200 text-emerald-900 px-1.5 py-0.2 rounded-full">
-                    ✓ Verified Merchant
+                  <span id="advisoryBadge" class="text-[9px] font-black bg-emerald-200 text-emerald-900 px-1.5 py-0.2 rounded-full shrink-0">
+                    ✓ Verified Payee
                   </span>
                 </div>
                 <p id="advisoryDesc" class="text-[10px] leading-tight text-emerald-900 font-medium">
-                  Official NPCI Commercial Merchant (Paytm for Business • MCC 4111). Scan QR code or tap UPI apps below to pay with zero risk alerts and locked fixed fee.
+                  Pay safely using the uploaded scanner below (up to ₹2,000 per scan) or via Mobile Number (9814124392).
                 </p>
               </div>
 
-              <!-- 📱 METHOD 1: PAY VIA MERCHANT VPA / MOBILE NUMBER -->
+              <!-- 📱 METHOD 1: PAY VIA MOBILE NUMBER (SINGLE TRANSFER) -->
               <div id="methodMobileOrMerchantBox" class="bg-white p-3.5 rounded-2xl border-2 border-blue-400 shadow-xs text-left max-w-[320px] mx-auto space-y-2">
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between gap-1">
                   <span id="methodOptionATitle" class="text-[11px] font-black text-blue-950 uppercase tracking-wide flex items-center gap-1">
-                    <span>💼</span> <span id="methodOptionAText">Option A: Official Merchant VPA</span>
+                    <span>📱</span> <span id="methodOptionAText">Option A: Pay via Mobile No.</span>
                   </span>
-                  <span id="methodOptionABadge" class="text-[9px] font-black bg-blue-100 text-blue-900 px-1.5 py-0.2 rounded">Paytm for Business</span>
+                  <span id="methodOptionABadge" class="text-[9px] font-black bg-blue-100 text-blue-900 px-1.5 py-0.2 rounded shrink-0">Full Fee in 1 Pay</span>
                 </div>
                 
                 <div class="bg-blue-50/70 p-2.5 rounded-xl border border-blue-200 space-y-1">
                   <div class="text-[10px] text-slate-500 font-semibold flex items-center justify-between">
-                    <span>Payee: <strong id="merchantPayeeLabel" class="text-slate-800">RAM RAM JI TRANSPORT</strong></span>
-                    <span id="merchantVerifiedPill" class="text-emerald-700 font-black text-[10px]">✓ NPCI Verified</span>
+                    <span>Payee: <strong id="merchantPayeeLabel" class="text-slate-800">HIMANSHU WALIA</strong></span>
+                    <span id="merchantVerifiedPill" class="text-emerald-700 font-black text-[10px]">✓ Linked on UPI</span>
                   </div>
                   <div class="flex items-center justify-between gap-2 mt-1">
-                    <span id="mobileNumberDisplay" class="text-xs sm:text-sm font-mono font-black text-blue-950 tracking-wider select-all truncate">paytmqr2810050501011@paytm</span>
+                    <span id="mobileNumberDisplay" class="text-xs sm:text-sm font-mono font-black text-blue-950 tracking-wider select-all truncate">9814124392</span>
                     <button type="button" id="btnCopyMobile" onclick="copyMerchantOrMobile()" class="px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-black text-xs rounded-lg transition shadow-xs cursor-pointer flex items-center gap-1 shrink-0">
-                      <span id="btnCopyMobileText">📋 Copy VPA</span>
+                      <span id="btnCopyMobileText">📋 Copy Mobile</span>
                     </button>
                   </div>
                 </div>
 
                 <p id="methodOptionAFootnote" class="text-[10px] text-slate-500 leading-tight">
-                  Official merchant account for Ram Ram Ji Transport. Zero Paytm Protect alerts on payments.
+                  Open Paytm, PhonePe or GPay → "To Mobile Number" → paste 9814124392 and pay the exact fee in 1 step.
                 </p>
+              </div>
+
+              <!-- 🔀 SPLIT PAYMENT BOX (Only shown when fee > ₹2,000 on personal scanner) -->
+              <div id="splitPaymentCard" class="hidden bg-amber-50 border-2 border-amber-300 rounded-2xl p-3 text-left max-w-[320px] mx-auto space-y-2 shadow-2xs">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="text-[11px] font-black text-amber-950 flex items-center gap-1">
+                      <span>⚡</span> <span id="splitPaymentHeading">2 Quick Fixed Scans (Max ₹2,000 each)</span>
+                    </div>
+                    <p id="splitPaymentSubtext" class="text-[10px] text-amber-900 leading-tight mt-0.5">
+                      Personal UPI scanners accept up to ₹2,000 per scan. Tap each part below to pay with the uploaded scanner:
+                    </p>
+                  </div>
+                </div>
+                <div id="splitPartsTabs" class="grid grid-cols-2 gap-1.5">
+                  <!-- Populated dynamically by pay.js -->
+                </div>
+                <label class="flex items-center gap-2 text-[10px] font-bold text-amber-950 bg-white/80 px-2.5 py-1.5 rounded-lg border border-amber-200 cursor-pointer select-none">
+                  <input type="checkbox" id="splitPartDoneCheckbox" onchange="toggleCurrentSplitPartDone(this.checked)" class="w-3.5 h-3.5 text-emerald-600 rounded border-slate-300">
+                  <span id="splitPartDoneLabel">Mark Part 1 (₹2,000) as paid</span>
+                </label>
               </div>
 
               <!-- 📷 METHOD 2: SCAN FIXED FEE MONTHLY QR CODE -->
               <div class="bg-white p-4 sm:p-5 rounded-3xl border-2 border-emerald-500 shadow-md text-center max-w-[320px] mx-auto space-y-3">
-                <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
-                  <span class="text-xs font-black text-slate-800 flex items-center gap-1">
+                <div class="flex items-center justify-between gap-1 border-b border-slate-100 pb-1.5">
+                  <span class="text-xs font-black text-slate-800 flex items-center gap-1" id="qrCardTitle">
                     <span>📷</span> Fixed Fee Scanner
                   </span>
                   <span id="qrHeaderBadge" class="text-[10px] font-black text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full border border-emerald-300">
-                    🔒 Pre-filled ₹2,310
+                    🔒 Fixed Fee
                   </span>
+                </div>
+
+                <!-- QR Mode Switcher: Uploaded Scanner vs Pre-filled Amount QR -->
+                <div id="qrModeToggleRow" class="bg-slate-100 p-1 rounded-xl grid grid-cols-2 gap-1 text-[10px] font-bold">
+                  <button type="button" id="btnQrModeUploaded" onclick="switchQrMode('custom')" class="py-1.5 px-2 rounded-lg bg-white text-emerald-950 font-black shadow-2xs border border-emerald-300 transition cursor-pointer">
+                    📷 Uploaded QR
+                  </button>
+                  <button type="button" id="btnQrModeDynamic" onclick="switchQrMode('dynamic')" class="py-1.5 px-2 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer">
+                    ⚡ Pre-filled QR
+                  </button>
                 </div>
 
                 <!-- QR Code with verified container -->
                 <div class="bg-white p-2 rounded-2xl border border-slate-200 shadow-inner relative">
                   <img id="qrImageElement" src="/scanner.png" alt="Official Fixed Fee Payment QR Code" class="w-56 h-56 mx-auto object-contain">
                   <div class="absolute bottom-3 left-1/2 -translate-x-1/2 bg-slate-900/90 text-white text-[10px] font-black px-2.5 py-0.5 rounded-full whitespace-nowrap shadow-xs">
-                    🔒 Amount Locked: <span id="qrOverlayAmount">₹2,310</span>
+                    🔒 Pay Exact: <span id="qrOverlayAmount">₹2,000</span>
                   </div>
                 </div>
+
+                <!-- Download Scanner Shortcut for Mobile Gallery Scan -->
+                <a id="btnDownloadScanner" href="/scanner.png" download="ram-ram-ji-transport-qr.png" class="inline-flex items-center justify-center gap-1.5 w-full py-1.5 px-3 text-[11px] font-bold text-indigo-800 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition cursor-pointer">
+                  <span>⬇️ Save Scanner to Phone (Scan from Gallery)</span>
+                </a>
 
                 <!-- Official Payee Verification Card -->
                 <div class="space-y-1 bg-emerald-50/80 p-2.5 rounded-xl border border-emerald-200 text-left">
                   <div class="text-xs font-black text-slate-900 flex items-center justify-between">
-                    <span id="portalPayeeName">Payee: RAM RAM JI TRANSPORT</span>
-                    <span class="w-4 h-4 rounded-full bg-emerald-500 text-white text-[10px] flex items-center justify-center font-black" id="portalPayeeVerifiedIcon" title="Verified Commercial Payee">✓</span>
+                    <span id="portalPayeeName">Payee: HIMANSHU WALIA</span>
+                    <span class="w-4 h-4 rounded-full bg-emerald-500 text-white text-[10px] flex items-center justify-center font-black" id="portalPayeeVerifiedIcon" title="Verified Payee">✓</span>
                   </div>
                   <div class="text-xs font-mono font-bold text-slate-700 truncate" id="portalPayeeVpa">
-                    paytmqr2810050501011@paytm
+                    himanshu1461@ptyes
                   </div>
-                  <div class="flex items-center justify-between text-[10px] pt-0.5">
-                    <span id="portalMerchantMccBadge" class="font-bold text-emerald-800 bg-emerald-100 px-1.5 py-0.2 rounded border border-emerald-300">MCC 4111 (Passenger Transport)</span>
-                    <span id="portalMerchantProviderBadge" class="font-bold text-blue-800">Paytm for Business</span>
+                  <div class="flex items-center justify-between text-[10px] pt-0.5 gap-1 flex-wrap">
+                    <span id="portalMerchantMccBadge" class="hidden font-bold text-emerald-800 bg-emerald-100 px-1.5 py-0.2 rounded border border-emerald-300">MCC 4111</span>
+                    <span id="portalMerchantProviderBadge" class="hidden font-bold text-blue-800">Paytm for Business</span>
+                    <span id="portalScannerTypeBadge" class="font-bold text-emerald-900 bg-emerald-100 px-1.5 py-0.2 rounded border border-emerald-300">Personal UPI • Max ₹2,000/scan</span>
                   </div>
                   <div class="text-[10px] text-emerald-900 font-bold" id="qrAmountHint">
-                    🔒 Fixed Monthly Fee is automatically pre-filled when scanned.
+                    🔒 Pay exact fixed fee using the uploaded scanner above.
                   </div>
                 </div>
 
                 <!-- 1-Tap Copy Shortcuts -->
                 <div class="grid grid-cols-2 gap-2 pt-1">
                   <button type="button" id="btnCopyAmount" onclick="copyAmount()" class="py-2 px-2 text-[11px] font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-xl transition flex items-center justify-center gap-1 active:scale-95 shadow-2xs cursor-pointer">
-                    <span>📋 Copy Fee (<span id="btnCopyFeeAmount">₹2,310</span>)</span>
+                    <span>📋 Copy <span id="btnCopyFeeAmount">₹2,000</span></span>
                   </button>
                   <button type="button" id="btnCopyUpi" onclick="copyUpiVpa()" class="py-2 px-2 text-[11px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-xl transition flex items-center justify-center gap-1 active:scale-95 shadow-2xs cursor-pointer">
                     <span>📋 Copy UPI ID</span>

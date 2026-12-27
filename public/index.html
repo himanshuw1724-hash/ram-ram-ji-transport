@@ -95,16 +95,16 @@
             <div class="space-y-1">
               <button onclick="closeHeaderMenu(); openMerchantModal();" class="w-full px-2.5 py-2 rounded-xl text-left hover:bg-emerald-50/70 transition flex items-center justify-between cursor-pointer group">
                 <div class="flex items-center gap-2.5">
-                  <span class="w-7 h-7 rounded-lg bg-emerald-100 border border-emerald-300 flex items-center justify-center text-sm group-hover:scale-105 transition">💼</span>
+                  <span class="w-7 h-7 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-sm group-hover:scale-105 transition">💼</span>
                   <div>
-                    <div class="text-xs font-bold text-emerald-950 flex items-center gap-1.5">
+                    <div class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                       <span>Merchant Account</span>
-                      <span class="text-[9px] font-black bg-blue-600 text-white px-1.5 py-0.2 rounded-full uppercase">Paytm Business</span>
+                      <span class="text-[9px] font-black bg-slate-200 text-slate-700 px-1.5 py-0.2 rounded-full uppercase">Optional</span>
                     </div>
-                    <div class="text-[10px] text-emerald-700/90">Connect Paytm for Business / Merchant (Zero Risk Alert)</div>
+                    <div class="text-[10px] text-slate-500">Only if you have a Paytm/PhonePe Business account</div>
                   </div>
                 </div>
-                <span class="text-emerald-500 text-xs">›</span>
+                <span class="text-slate-400 text-xs">›</span>
               </button>
 
               <button onclick="closeHeaderMenu(); openSettingsModal();" class="w-full px-2.5 py-2 rounded-xl text-left hover:bg-slate-50 transition flex items-center justify-between cursor-pointer group">
@@ -877,6 +877,73 @@ Bus #07, Highway Express -> City Center" class="w-full px-3 py-2 border border-s
             </button>
             <span id="qrUploadStatus" class="text-xs text-slate-500 font-medium"></span>
           </div>
+          <p class="text-[10px] text-slate-600 leading-relaxed">
+            💡 <strong>No merchant account?</strong> Upload your personal Paytm / PhonePe / GPay QR here. It will automatically be used for fixed fees <strong>up to ₹2,000</strong> per scan. For fees above ₹2,000 (like ₹2,310), parents automatically get <strong>2 quick fixed-fee scans (₹2,000 + ₹310)</strong>!
+          </p>
+        </div>
+
+        <!-- Personal Scanner Fixed Fee Rules (Up to ₹2,000) -->
+        <div class="bg-emerald-50/70 border-2 border-emerald-200 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-black text-emerald-950 uppercase tracking-wide flex items-center gap-1.5">
+                <span>🔒</span>
+                <span>Uploaded Scanner Fixed Fee (Up to ₹2,000)</span>
+              </div>
+              <div class="text-[11px] text-emerald-800">Works with personal UPI accounts — no merchant account required</div>
+            </div>
+            <span class="text-[10px] font-black bg-emerald-200 text-emerald-900 px-2 py-0.5 rounded-full shrink-0">Max ₹2,000 / scan</span>
+          </div>
+
+          <label class="flex items-start gap-2.5 cursor-pointer select-none bg-white/90 p-2.5 rounded-xl border border-emerald-200">
+            <input type="checkbox" id="settingsUseCustomQr" class="mt-0.5 w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500">
+            <div>
+              <div class="text-xs font-bold text-slate-900">Use my uploaded scanner image on Parent Portal</div>
+              <div class="text-[10px] text-slate-500">Shows the exact QR image you uploaded for all scans up to ₹2,000.</div>
+            </div>
+          </label>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">Scanner Display Mode</label>
+              <select id="settingsCustomQrDisplayMode" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-bold text-slate-800 bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                <option value="uploaded_first">My Uploaded Scanner First (Recommended)</option>
+                <option value="dynamic_first">Pre-filled Amount QR First (Toggle to Uploaded)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">Max Per Scan Limit (₹)</label>
+              <input type="number" id="settingsPersonalScannerLimit" min="100" max="2000" step="10" value="2000" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-black text-slate-800 bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+              <p class="text-[9px] text-slate-500 mt-0.5">Personal UPI QR cap: ₹100 – ₹2,000</p>
+            </div>
+          </div>
+
+          <label class="flex items-start gap-2.5 cursor-pointer select-none bg-white/90 p-2.5 rounded-xl border border-emerald-200">
+            <input type="checkbox" id="settingsSplitAboveLimit" class="mt-0.5 w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500">
+            <div>
+              <div class="text-xs font-bold text-slate-900">Auto-split fees above ₹2,000 into scans ≤ ₹2,000</div>
+              <div class="text-[10px] text-slate-500">Example: ₹2,310 becomes <strong>Part 1: ₹2,000</strong> + <strong>Part 2: ₹310</strong>. Parents can scan both parts safely using your uploaded scanner.</div>
+            </div>
+          </label>
+
+          <!-- Optional Amount-Specific Fixed-Fee Scanners -->
+          <div class="pt-2 border-t border-emerald-200/80 space-y-2">
+            <div class="text-[11px] font-black text-emerald-950 uppercase tracking-wide">Optional: Amount-Specific Fixed Scanners (≤ ₹2,000)</div>
+            <p class="text-[10px] text-emerald-800 leading-tight">
+              If you saved a QR with a locked amount inside GPay / PhonePe / Paytm (e.g. <strong>₹2,000</strong>, <strong>₹1,850</strong>, or <strong>₹310</strong>), upload it here. Parents paying that exact amount will see that exact QR automatically!
+            </p>
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="number" id="amountQrValueInput" min="1" max="2000" step="1" placeholder="Amount (₹1–2000)" class="w-36 px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs font-bold bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+              <input type="file" id="amountQrFileInput" accept="image/png, image/jpeg, image/jpg, image/webp" class="hidden" onchange="handleAmountQrUpload(event)">
+              <button type="button" onclick="triggerAmountQrUpload()" class="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs rounded-lg shadow-xs transition cursor-pointer flex items-center gap-1">
+                <span>📤 Upload Fixed-Amount QR</span>
+              </button>
+              <span id="amountQrUploadStatus" class="text-[10px] text-emerald-800 font-semibold"></span>
+            </div>
+            <div id="amountScannersList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+              <!-- Populated dynamically by admin.js -->
+            </div>
+          </div>
         </div>
 
         <div>
@@ -899,20 +966,20 @@ Bus #07, Highway Express -> City Center" class="w-full px-3 py-2 border border-s
           <input type="text" id="settingsOwnerPhone" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
         </div>
 
-        <!-- Business Merchant Account Connection Banner -->
-        <div class="bg-gradient-to-r from-emerald-50 via-teal-50 to-blue-50 border-2 border-emerald-300 rounded-2xl p-3.5 flex items-center justify-between shadow-2xs">
+        <!-- Optional Business Merchant Account Connection Banner -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 flex items-center justify-between shadow-2xs">
           <div class="flex items-center gap-2.5">
             <span class="text-2xl">💼</span>
             <div>
-              <div class="text-xs font-black text-emerald-950 uppercase tracking-wide flex items-center gap-1.5">
-                <span>Business Merchant Connection</span>
-                <span class="text-[9px] font-black bg-blue-600 text-white px-1.5 py-0.2 rounded-full uppercase">Paytm Business</span>
+              <div class="text-xs font-black text-slate-800 uppercase tracking-wide flex items-center gap-1.5">
+                <span>Merchant Account</span>
+                <span class="text-[9px] font-black bg-slate-200 text-slate-700 px-1.5 py-0.2 rounded-full uppercase">Optional</span>
               </div>
-              <div class="text-[11px] text-emerald-800" id="settingsMerchantSummary">Connected: Paytm for Business (RAM RAM JI TRANSPORT)</div>
+              <div class="text-[11px] text-slate-600" id="settingsMerchantSummary">Personal UPI Scanner Active (No Merchant Account Needed)</div>
             </div>
           </div>
-          <button type="button" onclick="closeSettingsModal(); openMerchantModal();" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition cursor-pointer">
-            Configure
+          <button type="button" onclick="closeSettingsModal(); openMerchantModal();" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-xs transition cursor-pointer">
+            Manage
           </button>
         </div>
 
@@ -1088,22 +1155,22 @@ Bus #07, Highway Express -> City Center" class="w-full px-3 py-2 border border-s
         <div class="space-y-1.5">
           <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Payment Account Mode</label>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <label id="modeMerchantCard" class="flex items-start gap-2.5 p-3 rounded-2xl border-2 border-emerald-500 bg-emerald-50/50 cursor-pointer transition select-none">
-              <input type="radio" name="accountTypeRadio" value="merchant" checked onchange="handleMerchantModeToggle('merchant')" class="mt-0.5 w-4 h-4 text-emerald-600 focus:ring-emerald-500 border-slate-300">
+            <label id="modeMerchantCard" class="flex items-start gap-2.5 p-3 rounded-2xl border-2 border-slate-200 bg-slate-50 cursor-pointer transition select-none hover:border-slate-300">
+              <input type="radio" name="accountTypeRadio" value="merchant" onchange="handleMerchantModeToggle('merchant')" class="mt-0.5 w-4 h-4 text-emerald-600 focus:ring-emerald-500 border-slate-300">
               <div>
                 <div class="text-xs font-black text-slate-900 flex items-center gap-1.5">
                   <span>💼 Business Merchant</span>
-                  <span class="text-[9px] font-black bg-emerald-600 text-white px-1.5 py-0.2 rounded-full uppercase">Recommended</span>
+                  <span class="text-[9px] font-black bg-slate-200 text-slate-700 px-1.5 py-0.2 rounded-full uppercase">Optional</span>
                 </div>
-                <div class="text-[10px] text-emerald-900 leading-tight mt-0.5">Paytm for Business / Commercial Merchant. Eliminates Paytm Protect warnings!</div>
+                <div class="text-[10px] text-slate-600 leading-tight mt-0.5">Only if you have a registered Paytm/PhonePe Business account.</div>
               </div>
             </label>
 
-            <label id="modePersonalCard" class="flex items-start gap-2.5 p-3 rounded-2xl border-2 border-slate-200 bg-slate-50 cursor-pointer transition select-none hover:border-slate-300">
-              <input type="radio" name="accountTypeRadio" value="personal" onchange="handleMerchantModeToggle('personal')" class="mt-0.5 w-4 h-4 text-slate-600 focus:ring-slate-500 border-slate-300">
+            <label id="modePersonalCard" class="flex items-start gap-2.5 p-3 rounded-2xl border-2 border-blue-500 bg-blue-50/50 cursor-pointer transition select-none">
+              <input type="radio" name="accountTypeRadio" value="personal" checked onchange="handleMerchantModeToggle('personal')" class="mt-0.5 w-4 h-4 text-blue-600 focus:ring-blue-500 border-slate-300">
               <div>
-                <div class="text-xs font-bold text-slate-800">👤 Personal Savings UPI</div>
-                <div class="text-[10px] text-slate-500 leading-tight mt-0.5">Personal UPI ID (himanshu1461@ptyes). May show risk policy alert on mobile browsers.</div>
+                <div class="text-xs font-bold text-slate-900">👤 Personal UPI Scanner</div>
+                <div class="text-[10px] text-blue-900 leading-tight mt-0.5">No merchant account needed. Uses your uploaded scanner (up to ₹2,000 per scan).</div>
               </div>
             </label>
           </div>
@@ -1144,8 +1211,8 @@ Bus #07, Highway Express -> City Center" class="w-full px-3 py-2 border border-s
               <p class="text-[10px] text-slate-400 mt-0.5">As registered in your merchant account</p>
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Merchant UPI ID (VPA) *</label>
-              <input type="text" id="merchantUpiIdInput" required placeholder="e.g. paytmqr2810050501011@paytm" oninput="updateMerchantModalPreview()" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+              <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Merchant UPI ID (VPA)</label>
+              <input type="text" id="merchantUpiIdInput" placeholder="Enter your merchant VPA (optional)" oninput="updateMerchantModalPreview()" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
               <p class="text-[10px] text-slate-400 mt-0.5">Your official Paytm/PhonePe merchant VPA</p>
             </div>
           </div>
@@ -1179,7 +1246,7 @@ Bus #07, Highway Express -> City Center" class="w-full px-3 py-2 border border-s
                 <span class="text-[10px] font-black bg-blue-100 text-blue-950 px-2 py-0.5 rounded-full border border-blue-200" id="merchantPreviewProviderBadge">Paytm for Business</span>
               </div>
               <div class="text-[11px] font-mono text-slate-600 flex items-center justify-between">
-                <span>VPA: <strong id="merchantPreviewVpa" class="text-slate-900">paytmqr2810050501011@paytm</strong></span>
+                <span>VPA: <strong id="merchantPreviewVpa" class="text-slate-900">Not configured</strong></span>
                 <span class="text-[10px] font-bold text-emerald-700">MCC 4111 (Passenger Transport)</span>
               </div>
               <div class="text-[10px] text-emerald-800 font-semibold bg-emerald-50 px-2 py-1 rounded-lg border border-emerald-200">

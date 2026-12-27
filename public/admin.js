@@ -214,12 +214,13 @@ async function fetchSettings() {
         document.getElementById('settingsBankSummary').textContent = `${bName} • ${bAcc} (${bHolder})`;
       }
       if (document.getElementById('settingsMerchantSummary')) {
-        const isM = currentSettings.accountType === 'merchant';
+        const isM = currentSettings.accountType === 'merchant' && Boolean(currentSettings.merchantUpiId);
         const prov = currentSettings.merchantProvider || 'Paytm for Business';
         const bName = currentSettings.merchantBusinessName || currentSettings.businessName || 'RAM RAM JI TRANSPORT';
+        const lim = currentSettings.personalScannerLimit || 2000;
         document.getElementById('settingsMerchantSummary').textContent = isM 
           ? `Connected: ${prov} (${bName})`
-          : 'Personal Savings UPI Active (Click to switch to Paytm for Business)';
+          : `Personal UPI Scanner Active (Max ₹${Number(lim).toLocaleString()} / scan • No Merchant Needed)`;
       }
       renderFinancialYearMonthSelector();
     }
@@ -3176,10 +3177,10 @@ function openMerchantModal() {
   if (!modal) return;
   modal.classList.remove('hidden');
 
-  const accType = currentSettings.accountType || 'merchant';
+  const accType = (currentSettings.accountType === 'merchant' && currentSettings.merchantUpiId) ? 'merchant' : 'personal';
   const provider = currentSettings.merchantProvider || 'Paytm for Business';
   const bName = currentSettings.merchantBusinessName || currentSettings.businessName || 'RAM RAM JI TRANSPORT';
-  const upiId = currentSettings.merchantUpiId || 'paytmqr2810050501011@paytm';
+  const upiId = currentSettings.merchantUpiId || '';
   const mcc = currentSettings.merchantMcc || '4111';
   const mid = currentSettings.merchantMid || '';
 
@@ -3248,7 +3249,7 @@ window.handleMerchantModeToggle = handleMerchantModeToggle;
 function updateMerchantModalPreview() {
   const provider = document.getElementById('merchantProviderSelect')?.value || 'Paytm for Business';
   const bName = document.getElementById('merchantBusinessNameInput')?.value || currentSettings.merchantBusinessName || 'RAM RAM JI TRANSPORT';
-  const upiId = document.getElementById('merchantUpiIdInput')?.value || currentSettings.merchantUpiId || 'paytmqr2810050501011@paytm';
+  const upiId = document.getElementById('merchantUpiIdInput')?.value || currentSettings.merchantUpiId || 'Not configured';
 
   const previewTitle = document.getElementById('merchantPreviewBadgeTitle');
   const previewProvider = document.getElementById('merchantPreviewProviderBadge');
@@ -3262,7 +3263,7 @@ window.updateMerchantModalPreview = updateMerchantModalPreview;
 
 async function handleMerchantSubmit(e) {
   e.preventDefault();
-  let selectedMode = 'merchant';
+  let selectedMode = 'personal';
   const radios = document.getElementsByName('accountTypeRadio');
   for (const r of radios) {
     if (r.checked) selectedMode = r.value;
@@ -3286,11 +3287,11 @@ async function handleMerchantSubmit(e) {
     merchantUpiId,
     merchantMcc,
     merchantMid,
-    merchantVerified: true
+    merchantVerified: selectedMode === 'merchant' && Boolean(merchantUpiId)
   };
 
   try {
-    showToast('Saving Business Merchant configuration...', 'info');
+    showToast('Saving payment account mode...', 'info');
     const res = await fetch('/api/settings', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -3300,7 +3301,12 @@ async function handleMerchantSubmit(e) {
     if (json.success) {
       currentSettings = json.data;
       closeMerchantModal();
-      showToast('✓ Merchant Account connected! Zero Risk alert active on Parent Portal.', 'success');
+      showToast(
+        selectedMode === 'merchant'
+          ? '✓ Merchant Account connected!'
+          : '✓ Personal UPI Scanner mode active (up to ₹2,000 per scan).',
+        'success'
+      );
       fetchSettings();
     } else {
       showToast(json.error || 'Failed to save merchant settings', 'error');
@@ -3332,7 +3338,7 @@ function openSettingsModal() {
   const qrBadge = document.getElementById('qrTypeBadge');
   if (qrBadge) {
     const isCustom = currentSettings.scannerImage && currentSettings.scannerImage !== '/scanner.png';
-    qrBadge.textContent = isCustom ? 'Custom QR Active' : 'Official QR';
+    qrBadge.textContent = isCustom ? 'Uploaded Scanner Active' : 'Default Auto QR';
     qrBadge.className = isCustom 
       ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-900 border border-indigo-300'
       : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
@@ -3340,12 +3346,162 @@ function openSettingsModal() {
   const statusSpan = document.getElementById('qrUploadStatus');
   if (statusSpan) statusSpan.textContent = '';
 
+  // Personal Scanner Fixed Fee (Up to ₹2,000) controls
+  const useCustomCb = document.getElementById('settingsUseCustomQr');
+  if (useCustomCb) useCustomCb.checked = Boolean(currentSettings.useCustomQr);
+  const displayModeSel = document.getElementById('settingsCustomQrDisplayMode');
+  if (displayModeSel) displayModeSel.value = currentSettings.customQrDisplayMode || 'uploaded_first';
+  const limitInput = document.getElementById('settingsPersonalScannerLimit');
+  if (limitInput) limitInput.value = Math.min(2000, Math.max(100, Number(currentSettings.personalScannerLimit) || 2000));
+  const splitCb = document.getElementById('settingsSplitAboveLimit');
+  if (splitCb) splitCb.checked = currentSettings.splitAboveLimit !== undefined ? Boolean(currentSettings.splitAboveLimit) : true;
+  const amtStatus = document.getElementById('amountQrUploadStatus');
+  if (amtStatus) amtStatus.textContent = '';
+  renderAmountScannersList();
+
   // Admin Credentials
   const usernameInput = document.getElementById('settingsAdminUsername');
   const newPasswordInput = document.getElementById('settingsAdminNewPassword');
   if (usernameInput) usernameInput.value = currentSettings.adminUsername || 'admin';
   if (newPasswordInput) newPasswordInput.value = '';
 }
+
+function renderAmountScannersList() {
+  const container = document.getElementById('amountScannersList');
+  if (!container) return;
+  const map = (currentSettings && currentSettings.customAmountScanners) || {};
+  const entries = Object.entries(map).sort((a, b) => Number(a[0]) - Number(b[0]));
+  if (entries.length === 0) {
+    container.innerHTML = `<div class="col-span-full text-[10px] text-emerald-800/70 italic bg-white/60 border border-dashed border-emerald-200 rounded-lg p-2 text-center">No amount-specific scanners uploaded yet. Parents will use your main uploaded scanner for scans up to ₹2,000.</div>`;
+    return;
+  }
+  container.innerHTML = entries.map(([key, item]) => `
+    <div class="flex items-center justify-between gap-2 bg-white border border-emerald-200 rounded-xl p-2 shadow-2xs">
+      <div class="flex items-center gap-2 min-w-0">
+        <img src="${escapeHtml(item.image)}?t=${Date.now()}" alt="₹${escapeHtml(key)} QR" class="w-10 h-10 object-contain rounded-lg border border-slate-200 bg-slate-50 shrink-0">
+        <div class="min-w-0">
+          <div class="text-xs font-black text-emerald-950">₹${Number(key).toLocaleString()}</div>
+          <div class="text-[9px] text-slate-500 truncate">${escapeHtml(item.label || 'Fixed QR')}</div>
+        </div>
+      </div>
+      <button type="button" onclick="deleteAmountQr('${escapeHtml(key)}')" class="w-6 h-6 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-black border border-rose-200 cursor-pointer shrink-0" title="Remove ₹${escapeHtml(key)} scanner">&times;</button>
+    </div>
+  `).join('');
+}
+
+// Try decoding a UPI URI from an uploaded QR image using browser native BarcodeDetector (zero external deps)
+async function tryDetectUpiFromQrImage(file) {
+  if (!('BarcodeDetector' in window)) return null;
+  try {
+    const detector = new BarcodeDetector({ formats: ['qr_code'] });
+    const bitmap = await createImageBitmap(file);
+    const results = await detector.detect(bitmap);
+    if (bitmap.close) bitmap.close();
+    if (!results || !results.length) return null;
+    const raw = results[0].rawValue || '';
+    if (!raw.toLowerCase().startsWith('upi://pay')) return null;
+    const queryIdx = raw.indexOf('?');
+    if (queryIdx === -1) return null;
+    const params = new URLSearchParams(raw.substring(queryIdx + 1));
+    const pa = params.get('pa');
+    const pn = params.get('pn');
+    if (pa && pa.includes('@')) {
+      return { upiId: pa.trim(), payeeName: pn ? pn.trim() : '' };
+    }
+  } catch (err) {
+    // Graceful fallback if browser doesn't support QR decode
+  }
+  return null;
+}
+
+function triggerAmountQrUpload() {
+  const valInput = document.getElementById('amountQrValueInput');
+  const amt = Number(valInput?.value);
+  if (isNaN(amt) || amt < 1 || amt > 2000) {
+    showToast('Enter a fixed amount between ₹1 and ₹2,000 first.', 'error');
+    if (valInput) valInput.focus();
+    return;
+  }
+  document.getElementById('amountQrFileInput')?.click();
+}
+window.triggerAmountQrUpload = triggerAmountQrUpload;
+
+async function handleAmountQrUpload(event) {
+  const file = event.target.files && event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+
+  const valInput = document.getElementById('amountQrValueInput');
+  const fixedAmount = Number(valInput?.value);
+  if (isNaN(fixedAmount) || fixedAmount < 1 || fixedAmount > 2000) {
+    showToast('Fixed scanner amount must be between ₹1 and ₹2,000.', 'error');
+    return;
+  }
+  if (!file.type.startsWith('image/')) {
+    showToast('Please select a valid image file (PNG, JPG, WEBP)', 'error');
+    return;
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    showToast('Image file size must be less than 10MB', 'error');
+    return;
+  }
+
+  const statusSpan = document.getElementById('amountQrUploadStatus');
+  if (statusSpan) statusSpan.textContent = `Uploading ₹${fixedAmount} QR...`;
+
+  const reader = new FileReader();
+  reader.onload = async function(e) {
+    try {
+      const res = await fetch('/api/settings/upload-qr', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          imageBase64: e.target.result,
+          fixedAmount,
+          label: `Uploaded Fixed ₹${fixedAmount} Scanner`
+        })
+      });
+      const json = await res.json();
+      if (json.success) {
+        currentSettings = json.data;
+        renderAmountScannersList();
+        if (valInput) valInput.value = '';
+        if (statusSpan) statusSpan.textContent = `✓ Saved ₹${fixedAmount} QR`;
+        showToast(`Fixed-amount scanner for ₹${fixedAmount} uploaded!`, 'success');
+      } else {
+        if (statusSpan) statusSpan.textContent = 'Upload failed';
+        showToast(json.error || 'Failed to upload fixed-amount scanner', 'error');
+      }
+    } catch (err) {
+      if (statusSpan) statusSpan.textContent = 'Upload error';
+      showToast('Error uploading fixed-amount scanner', 'error');
+    }
+  };
+  reader.readAsDataURL(file);
+}
+window.handleAmountQrUpload = handleAmountQrUpload;
+
+async function deleteAmountQr(amountKey) {
+  if (!confirm(`Remove uploaded scanner for ₹${amountKey}?`)) return;
+  try {
+    const res = await fetch('/api/settings/delete-amount-qr', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fixedAmount: amountKey })
+    });
+    const json = await res.json();
+    if (json.success) {
+      currentSettings = json.data;
+      renderAmountScannersList();
+      showToast(`Removed ₹${amountKey} scanner`, 'success');
+    } else {
+      showToast(json.error || 'Failed to remove scanner', 'error');
+    }
+  } catch (err) {
+    showToast('Error removing scanner', 'error');
+  }
+}
+window.deleteAmountQr = deleteAmountQr;
 
 function closeSettingsModal() {
   document.getElementById('settingsModal').classList.add('hidden');
@@ -3366,7 +3522,9 @@ async function handleQrUpload(event) {
   }
 
   const statusSpan = document.getElementById('qrUploadStatus');
-  if (statusSpan) statusSpan.textContent = 'Uploading QR code...';
+  if (statusSpan) statusSpan.textContent = 'Reading & uploading QR code...';
+
+  const detected = await tryDetectUpiFromQrImage(file);
 
   const reader = new FileReader();
   reader.onload = async function(e) {
@@ -3376,7 +3534,11 @@ async function handleQrUpload(event) {
       const res = await fetch('/api/settings/upload-qr', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ imageBase64: base64Data })
+        body: JSON.stringify({
+          imageBase64: base64Data,
+          detectedUpiId: detected ? detected.upiId : undefined,
+          detectedPayeeName: detected ? detected.payeeName : undefined
+        })
       });
       const json = await res.json();
       if (json.success) {
@@ -3385,13 +3547,30 @@ async function handleQrUpload(event) {
         if (document.getElementById('settingsQrPreview')) {
           document.getElementById('settingsQrPreview').src = newImgUrl;
         }
+        const useCustomCb = document.getElementById('settingsUseCustomQr');
+        if (useCustomCb) useCustomCb.checked = true;
+        if (detected && detected.upiId) {
+          const upiEl = document.getElementById('settingsUpiId');
+          const upiDisp = document.getElementById('settingsUpiDisplay');
+          if (upiEl) upiEl.value = detected.upiId;
+          if (upiDisp) upiDisp.textContent = detected.upiId;
+        }
+        if (detected && detected.payeeName) {
+          const payeeDisp = document.getElementById('settingsPayeeDisplay');
+          if (payeeDisp) payeeDisp.textContent = detected.payeeName;
+        }
         const qrBadge = document.getElementById('qrTypeBadge');
         if (qrBadge) {
-          qrBadge.textContent = 'Custom QR Active';
+          qrBadge.textContent = 'Uploaded Scanner Active';
           qrBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-900 border border-indigo-300';
         }
-        if (statusSpan) statusSpan.textContent = '✓ Updated';
-        showToast('QR Code updated successfully! Active on Parent Portal.', 'success');
+        if (statusSpan) statusSpan.textContent = detected ? `✓ Updated & UPI detected (${detected.upiId})` : '✓ Uploaded & active (up to ₹2,000)';
+        showToast(
+          detected
+            ? `Scanner uploaded & UPI ID (${detected.upiId}) auto-detected!`
+            : 'QR Code uploaded! Active on Parent Portal for fixed fees up to ₹2,000.',
+          'success'
+        );
       } else {
         showToast(json.error || 'Failed to upload QR code', 'error');
         if (statusSpan) statusSpan.textContent = 'Upload failed';
@@ -3417,9 +3596,11 @@ async function resetQrToGenerated() {
       if (document.getElementById('settingsQrPreview')) {
         document.getElementById('settingsQrPreview').src = '/scanner.png?t=' + Date.now();
       }
+      const useCustomCb = document.getElementById('settingsUseCustomQr');
+      if (useCustomCb) useCustomCb.checked = false;
       const qrBadge = document.getElementById('qrTypeBadge');
       if (qrBadge) {
-        qrBadge.textContent = 'Official QR';
+        qrBadge.textContent = 'Default Auto QR';
         qrBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
       }
       const statusSpan = document.getElementById('qrUploadStatus');
@@ -3436,12 +3617,19 @@ window.resetQrToGenerated = resetQrToGenerated;
 
 async function handleSettingsSubmit(e) {
   e.preventDefault();
+  const rawLimit = Number(document.getElementById('settingsPersonalScannerLimit')?.value);
+  const clampedLimit = (!isNaN(rawLimit) && rawLimit >= 100) ? Math.min(2000, Math.floor(rawLimit)) : 2000;
+
   const payload = {
     upiId: document.getElementById('settingsUpiId').value.trim(),
     businessName: document.getElementById('settingsBusinessName').value.trim(),
     proprietorName: document.getElementById('settingsProprietorName') ? document.getElementById('settingsProprietorName').value.trim() : (currentSettings.proprietorName || 'LALIT KUMAR WALIA'),
     upiPayeeName: currentSettings.upiPayeeName || 'HIMANSHU  WALIA',
-    ownerPhone: document.getElementById('settingsOwnerPhone').value.trim()
+    ownerPhone: document.getElementById('settingsOwnerPhone').value.trim(),
+    useCustomQr: document.getElementById('settingsUseCustomQr') ? document.getElementById('settingsUseCustomQr').checked : Boolean(currentSettings.useCustomQr),
+    customQrDisplayMode: document.getElementById('settingsCustomQrDisplayMode') ? document.getElementById('settingsCustomQrDisplayMode').value : (currentSettings.customQrDisplayMode || 'uploaded_first'),
+    splitAboveLimit: document.getElementById('settingsSplitAboveLimit') ? document.getElementById('settingsSplitAboveLimit').checked : true,
+    personalScannerLimit: clampedLimit
   };
 
   const adminUsername = document.getElementById('settingsAdminUsername') ? document.getElementById('settingsAdminUsername').value.trim() : '';
