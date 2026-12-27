@@ -375,17 +375,7 @@
               </div>
             </div>
 
-            <!-- PAYMENT METHOD MODE SWITCHER (UPI / SCANNER vs BANK ACCOUNT TRANSFER) -->
-            <div class="bg-slate-100 p-1 rounded-2xl flex items-center gap-1 text-xs font-bold max-w-[320px] mx-auto w-full">
-              <button type="button" id="tabModeUpi" onclick="switchPaymentMode('upi')" class="flex-1 py-2 px-2.5 rounded-xl bg-white text-emerald-950 font-black shadow-xs border border-emerald-300 transition flex items-center justify-center gap-1.5 cursor-pointer">
-                <span>🛡️ Scanner / UPI</span>
-              </button>
-              <button type="button" id="tabModeBank" onclick="switchPaymentMode('bank')" class="flex-1 py-2 px-2.5 rounded-xl text-slate-600 hover:text-slate-900 font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
-                <span>🏦 Bank A/C</span>
-              </button>
-            </div>
-
-            <!-- OPTION 1: 100% RISK-FREE UPI & VERIFIED SCANNABLE QR CODE -->
+            <!-- OPTION 1: UPI & UPLOADED SCANNABLE QR CODE -->
             <div id="paymentModeUpiContainer" class="space-y-3.5">
               
               <!-- 🛡️ ZERO-RISK ACCOUNT / PERSONAL SCANNER ADVISORY -->
@@ -495,9 +485,7 @@
                     himanshu1461@ptyes
                   </div>
                   <div class="flex items-center justify-between text-[10px] pt-0.5 gap-1 flex-wrap">
-                    <span id="portalMerchantMccBadge" class="hidden font-bold text-emerald-800 bg-emerald-100 px-1.5 py-0.2 rounded border border-emerald-300">MCC 4111</span>
-                    <span id="portalMerchantProviderBadge" class="hidden font-bold text-blue-800">Paytm for Business</span>
-                    <span id="portalScannerTypeBadge" class="font-bold text-emerald-900 bg-emerald-100 px-1.5 py-0.2 rounded border border-emerald-300">Personal UPI • Max ₹2,000/scan</span>
+                    <span id="portalScannerTypeBadge" class="font-bold text-emerald-900 bg-emerald-100 px-1.5 py-0.2 rounded border border-emerald-300">UPI Scanner • Max ₹2,000/scan</span>
                   </div>
                   <div class="text-[10px] text-emerald-900 font-bold" id="qrAmountHint">
                     🔒 Pay exact fixed fee using the uploaded scanner above.
@@ -545,84 +533,6 @@
               </div>
             </div>
 
-            <!-- OPTION 2: BANK ACCOUNT TRANSFER DETAILS CARD -->
-            <div id="paymentModeBankContainer" class="space-y-3 hidden max-w-[320px] mx-auto w-full">
-              <div class="bg-gradient-to-br from-indigo-950 via-blue-900 to-slate-900 text-white p-5 rounded-3xl shadow-lg space-y-3.5 relative overflow-hidden border border-indigo-700">
-                <div class="absolute -right-3 -bottom-3 text-7xl opacity-10 select-none pointer-events-none">🏦</div>
-                
-                <div class="flex items-center justify-between border-b border-white/20 pb-2">
-                  <div class="text-[10px] font-black uppercase tracking-wider text-indigo-200">Official Transport Account</div>
-                  <span class="text-[10px] font-black bg-emerald-400/20 text-emerald-300 border border-emerald-400/30 px-2 py-0.5 rounded-full">✓ Verified Payee</span>
-                </div>
-
-                <!-- Account Holder Name -->
-                <div>
-                  <div class="text-[10px] text-indigo-200 uppercase font-bold tracking-wider">Beneficiary Name</div>
-                  <div class="flex items-center justify-between mt-0.5">
-                    <div class="text-sm font-black tracking-wide" id="bankBeneficiaryDisplay">HIMANSHU WALIA</div>
-                    <button type="button" onclick="copyText(document.getElementById('bankBeneficiaryDisplay').textContent, 'Beneficiary Name copied!')" class="text-[10px] px-2 py-0.5 bg-white/20 hover:bg-white/30 rounded-md font-bold transition cursor-pointer">Copy</button>
-                  </div>
-                </div>
-
-                <!-- Bank Name & Account Type -->
-                <div class="grid grid-cols-2 gap-2 pt-1 border-t border-white/10 text-xs">
-                  <div>
-                    <div class="text-[10px] text-indigo-200 uppercase font-bold">Bank Name</div>
-                    <div class="font-bold text-white" id="bankNameDisplay">YES Bank</div>
-                  </div>
-                  <div>
-                    <div class="text-[10px] text-indigo-200 uppercase font-bold">Account Type</div>
-                    <div class="font-semibold text-indigo-100" id="bankTypeDisplay">Current Account</div>
-                  </div>
-                </div>
-
-                <!-- Account Number with Copy -->
-                <div class="bg-black/30 p-2.5 rounded-xl border border-white/15">
-                  <div class="text-[10px] text-indigo-200 uppercase font-bold">Account Number</div>
-                  <div class="flex items-center justify-between mt-0.5">
-                    <div class="font-mono text-base font-black tracking-wider text-amber-300 select-all" id="bankAccNoDisplay">14610100012345</div>
-                    <button type="button" id="btnCopyBankAcc" onclick="copyText(document.getElementById('bankAccNoDisplay').textContent, 'Account Number copied!')" class="text-[11px] px-2.5 py-1 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-lg transition cursor-pointer shadow-xs active:scale-95">Copy A/C</button>
-                  </div>
-                </div>
-
-                <!-- IFSC Code with Copy -->
-                <div class="bg-black/30 p-2.5 rounded-xl border border-white/15">
-                  <div class="text-[10px] text-indigo-200 uppercase font-bold">IFSC Code</div>
-                  <div class="flex items-center justify-between mt-0.5">
-                    <div class="font-mono text-sm font-black tracking-widest text-emerald-300 select-all" id="bankIfscDisplay">YESB0000146</div>
-                    <button type="button" id="btnCopyBankIfsc" onclick="copyText(document.getElementById('bankIfscDisplay').textContent, 'IFSC Code copied!')" class="text-[11px] px-2.5 py-1 bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black rounded-lg transition cursor-pointer shadow-xs active:scale-95">Copy IFSC</button>
-                  </div>
-                </div>
-
-                <!-- Exact Amount to Transfer -->
-                <div class="pt-1 border-t border-white/10 flex items-center justify-between text-xs">
-                  <div>
-                    <span class="text-[10px] text-indigo-200 uppercase font-bold block">Amount to Transfer</span>
-                    <strong class="text-base text-white font-black" id="bankTransferAmountDisplay">₹2,310</strong>
-                  </div>
-                  <button type="button" onclick="copyAmount()" class="text-[11px] px-2.5 py-1 bg-white/20 hover:bg-white/30 text-white font-bold rounded-lg transition cursor-pointer">Copy Amount</button>
-                </div>
-
-                <!-- Branch -->
-                <div class="text-[10px] text-indigo-300 pt-0.5" id="bankBranchDisplay">
-                  Branch: Civil Lines / City Branch
-                </div>
-              </div>
-
-              <!-- NEFT / IMPS Instructions -->
-              <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3.5 text-[11px] text-indigo-950 space-y-1.5 text-left shadow-xs">
-                <div class="font-bold flex items-center gap-1.5 text-indigo-900">
-                  <span>💡</span> <span>How to Pay via Bank App:</span>
-                </div>
-                <ol class="list-decimal pl-4 space-y-1 text-[10px] text-indigo-900 leading-tight">
-                  <li>Open your bank app (SBI, HDFC, ICICI, PNB, etc.).</li>
-                  <li>Choose <strong>Bank Transfer / NEFT / IMPS</strong>.</li>
-                  <li>Paste the <strong>Account Number</strong> & <strong>IFSC</strong> above.</li>
-                  <li>Send fee, then select <strong>Bank Transfer</strong> on the right and click <strong>"I Have Paid"</strong>!</li>
-                </ol>
-              </div>
-            </div>
-
             <!-- Verified Payment Safety Guarantee Card -->
             <div class="bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-50 border border-emerald-300 rounded-2xl p-4 space-y-2 no-print shadow-xs max-w-[320px] mx-auto text-left">
               <div class="flex items-center gap-2">
@@ -658,7 +568,7 @@
                 <!-- 1-Tap App Selector Chips -->
                 <div>
                   <label class="block text-xs font-bold text-slate-700 mb-2">1. Which App Did You Use to Pay? *</label>
-                  <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs" id="appSelectorChips">
+                  <div class="grid grid-cols-2 sm:grid-cols-2 gap-2 text-xs" id="appSelectorChips">
                     <button type="button" onclick="selectPayingApp('Google Pay')" class="app-chip active-chip py-2.5 px-2 rounded-xl border-2 font-bold flex items-center justify-center gap-1.5 transition text-center cursor-pointer" data-app="Google Pay">
                       <span>🟢</span> GPay
                     </button>
@@ -668,10 +578,7 @@
                     <button type="button" onclick="selectPayingApp('Paytm')" class="app-chip py-2.5 px-2 rounded-xl border-2 font-bold flex items-center justify-center gap-1.5 transition text-center cursor-pointer" data-app="Paytm">
                       <span>🔵</span> Paytm
                     </button>
-                    <button type="button" onclick="selectPayingApp('Bank Transfer / NEFT')" class="app-chip py-2.5 px-2 rounded-xl border-2 font-bold flex items-center justify-center gap-1.5 transition text-center cursor-pointer" data-app="Bank Transfer / NEFT">
-                      <span>🏦</span> Bank Transfer
-                    </button>
-                    <button type="button" onclick="selectPayingApp('Other / Cash')" class="app-chip py-2.5 px-2 rounded-xl border-2 font-bold flex items-center justify-center gap-1.5 transition text-center cursor-pointer col-span-2 sm:col-span-2" data-app="Other / Cash">
+                    <button type="button" onclick="selectPayingApp('Other / Cash')" class="app-chip py-2.5 px-2 rounded-xl border-2 font-bold flex items-center justify-center gap-1.5 transition text-center cursor-pointer" data-app="Other / Cash">
                       <span>⚪</span> Other App / Cash
                     </button>
                   </div>

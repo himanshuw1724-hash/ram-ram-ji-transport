@@ -876,32 +876,12 @@ function populatePaymentStep(data) {
       document.getElementById('formLockedAmountDisplay').textContent = formattedAmount;
     }
 
-    // Populate Official Bank Account Details
-    const bName = data.settings?.bankName || 'YES Bank';
-    const bHolder = data.settings?.bankAccountName || data.settings?.upiPayeeName || 'HIMANSHU WALIA';
-    const bAcc = data.settings?.bankAccountNumber || '14610100012345';
-    const bIfsc = data.settings?.bankIfsc || 'YESB0000146';
-    const bType = data.settings?.bankAccountType || 'Current Account';
-    const bBranch = data.settings?.bankBranch || 'Civil Lines / City Branch';
-
-    if (document.getElementById('bankBeneficiaryDisplay')) document.getElementById('bankBeneficiaryDisplay').textContent = bHolder;
-    if (document.getElementById('bankNameDisplay')) document.getElementById('bankNameDisplay').textContent = bName;
-    if (document.getElementById('bankTypeDisplay')) document.getElementById('bankTypeDisplay').textContent = bType;
-    if (document.getElementById('bankAccNoDisplay')) document.getElementById('bankAccNoDisplay').textContent = bAcc;
-    if (document.getElementById('bankIfscDisplay')) document.getElementById('bankIfscDisplay').textContent = bIfsc;
-    if (document.getElementById('bankTransferAmountDisplay')) document.getElementById('bankTransferAmountDisplay').textContent = formattedAmount;
-    if (document.getElementById('bankBranchDisplay')) document.getElementById('bankBranchDisplay').textContent = `Branch: ${bBranch}`;
-
-    // Setup Personal Uploaded Scanner (Up to ₹2,000) vs Merchant Mode
+    // Setup Personal Uploaded Scanner (Up to ₹2,000)
     const payment = data.payment || {};
     const settings = data.settings || {};
-    const isMerchant = Boolean(payment.isMerchantAccount && settings.accountType === 'merchant' && payment.merchantUpiId);
-    const provider = payment.merchantProvider || settings.merchantProvider || 'Paytm for Business';
-    const merchantBizName = payment.merchantBusinessName || settings.merchantBusinessName || settings.businessName || 'RAM RAM JI TRANSPORT';
     const personalUpi = settings.upiId || payment.upiId || 'himanshu1461@ptyes';
     const personalPayee = settings.upiPayeeName || payment.payeeName || 'HIMANSHU  WALIA';
-    const upiVpa = isMerchant ? payment.merchantUpiId : personalUpi;
-    const mcc = payment.merchantMcc || settings.merchantMcc || '4111';
+    const upiVpa = personalUpi;
     const maxLimit = Number(payment.personalScannerLimit || settings.personalScannerLimit || 2000);
     const ownerPhoneRaw = String(settings.ownerPhone || '9814124392');
     const cleanPhone = ownerPhoneRaw.replace(/[^0-9]/g, '').slice(-10) || '9814124392';
@@ -909,7 +889,7 @@ function populatePaymentStep(data) {
     // Initialize split plan state
     const splitPlan = payment.splitPlan || {
       isSplit: false,
-      maxPerScan: isMerchant ? null : maxLimit,
+      maxPerScan: maxLimit,
       totalAmount: currentTotal,
       parts: [{
         partNumber: 1,
@@ -930,16 +910,7 @@ function populatePaymentStep(data) {
     const advisoryBadge = document.getElementById('advisoryBadge');
     const advisoryDesc = document.getElementById('advisoryDesc');
 
-    if (isMerchant) {
-      if (advisoryTitle) advisoryTitle.textContent = `100% Zero-Risk Payment (${provider})`;
-      if (advisoryBadge) {
-        advisoryBadge.textContent = '✓ Verified Merchant';
-        advisoryBadge.className = 'text-[9px] font-black bg-emerald-200 text-emerald-900 px-1.5 py-0.2 rounded-full shrink-0';
-      }
-      if (advisoryDesc) {
-        advisoryDesc.innerHTML = `Official Commercial Merchant account for <strong>${escapeHtml(merchantBizName)}</strong> (MCC ${escapeHtml(mcc)}: Passenger Transport). Scan QR or tap below with zero risk policy warnings.`;
-      }
-    } else if (splitPlan.isSplit) {
+    if (splitPlan.isSplit) {
       const partSummary = splitPlan.parts.map(p => `${sym}${Number(p.amount).toLocaleString()}`).join(' + ');
       if (advisoryTitle) advisoryTitle.textContent = `Uploaded Scanner Mode (Max ${sym}${maxLimit.toLocaleString()} / scan)`;
       if (advisoryBadge) {
@@ -947,7 +918,7 @@ function populatePaymentStep(data) {
         advisoryBadge.className = 'text-[9px] font-black bg-amber-200 text-amber-950 px-1.5 py-0.2 rounded-full shrink-0';
       }
       if (advisoryDesc) {
-        advisoryDesc.innerHTML = `No merchant account needed: Pay <strong>${formattedAmount}</strong> using your uploaded scanner in <strong>${splitPlan.parts.length} fixed scans (${partSummary})</strong> — or pay full <strong>${formattedAmount}</strong> in 1 transfer via Mobile No. / Bank A/C.`;
+        advisoryDesc.innerHTML = `Pay <strong>${formattedAmount}</strong> using the uploaded scanner in <strong>${splitPlan.parts.length} fixed scans (${partSummary})</strong> — or pay full <strong>${formattedAmount}</strong> in 1 transfer via Mobile Number.`;
       }
     } else {
       if (advisoryTitle) advisoryTitle.textContent = `Uploaded Scanner Active (≤ ${sym}${maxLimit.toLocaleString()})`;
@@ -956,11 +927,11 @@ function populatePaymentStep(data) {
         advisoryBadge.className = 'text-[9px] font-black bg-emerald-200 text-emerald-900 px-1.5 py-0.2 rounded-full shrink-0';
       }
       if (advisoryDesc) {
-        advisoryDesc.innerHTML = `Exact fixed fee <strong>${formattedAmount}</strong> is within the <strong>${sym}${maxLimit.toLocaleString()}</strong> personal UPI scanner limit. Scan the uploaded QR directly or tap an app below.`;
+        advisoryDesc.innerHTML = `Exact fixed fee <strong>${formattedAmount}</strong> is within the <strong>${sym}${maxLimit.toLocaleString()}</strong> UPI scanner limit. Scan the uploaded QR directly or tap an app below.`;
       }
     }
 
-    // Update Option A Card
+    // Update Option A Card (Mobile Number)
     const optionATitle = document.getElementById('methodOptionAText');
     const optionABadge = document.getElementById('methodOptionABadge');
     const payeeLabel = document.getElementById('merchantPayeeLabel');
@@ -969,58 +940,26 @@ function populatePaymentStep(data) {
     const copyBtnText = document.getElementById('btnCopyMobileText');
     const optionAFootnote = document.getElementById('methodOptionAFootnote');
 
-    if (isMerchant) {
-      if (optionATitle) optionATitle.textContent = 'Option A: Official Merchant VPA';
-      if (optionABadge) optionABadge.textContent = provider;
-      if (payeeLabel) payeeLabel.textContent = merchantBizName;
-      if (verifiedPill) verifiedPill.textContent = '✓ NPCI Merchant';
-      if (mobileDisplay) mobileDisplay.textContent = upiVpa;
-      if (copyBtnText) copyBtnText.textContent = '📋 Copy VPA';
-      if (optionAFootnote) {
-        optionAFootnote.textContent = `Official ${provider} account for ${merchantBizName}. Exempt from personal P2P risk checks.`;
-      }
-    } else {
-      if (optionATitle) optionATitle.textContent = 'Option A: Pay via Mobile No.';
-      if (optionABadge) optionABadge.textContent = splitPlan.isSplit ? 'Full Fee in 1 Pay' : 'Fast & Safe';
-      if (payeeLabel) payeeLabel.textContent = personalPayee;
-      if (verifiedPill) verifiedPill.textContent = '✓ Linked on UPI';
-      if (mobileDisplay) mobileDisplay.textContent = cleanPhone;
-      if (copyBtnText) copyBtnText.textContent = '📋 Copy Mobile';
-      if (optionAFootnote) {
-        optionAFootnote.textContent = `Open Paytm, PhonePe or GPay → "To Mobile Number" → paste ${cleanPhone} and pay ${formattedAmount} directly in 1 transfer.`;
-      }
+    if (optionATitle) optionATitle.textContent = 'Option A: Pay via Mobile No.';
+    if (optionABadge) optionABadge.textContent = splitPlan.isSplit ? 'Full Fee in 1 Pay' : 'Fast & Safe';
+    if (payeeLabel) payeeLabel.textContent = personalPayee;
+    if (verifiedPill) verifiedPill.textContent = '✓ Linked on UPI';
+    if (mobileDisplay) mobileDisplay.textContent = cleanPhone;
+    if (copyBtnText) copyBtnText.textContent = '📋 Copy Mobile';
+    if (optionAFootnote) {
+      optionAFootnote.textContent = `Open Paytm, PhonePe or GPay → "To Mobile Number" → paste ${cleanPhone} and pay ${formattedAmount} directly in 1 transfer.`;
     }
 
     // Update Payee Box under QR
     if (document.getElementById('portalPayeeName')) {
-      document.getElementById('portalPayeeName').textContent = `Payee: ${isMerchant ? merchantBizName : personalPayee}`;
+      document.getElementById('portalPayeeName').textContent = `Payee: ${personalPayee}`;
     }
     if (document.getElementById('portalPayeeVpa')) {
       document.getElementById('portalPayeeVpa').textContent = upiVpa;
     }
-    if (document.getElementById('portalMerchantMccBadge')) {
-      if (isMerchant) {
-        document.getElementById('portalMerchantMccBadge').classList.remove('hidden');
-        document.getElementById('portalMerchantMccBadge').textContent = `MCC ${mcc} (Passenger Transport)`;
-      } else {
-        document.getElementById('portalMerchantMccBadge').classList.add('hidden');
-      }
-    }
-    if (document.getElementById('portalMerchantProviderBadge')) {
-      if (isMerchant) {
-        document.getElementById('portalMerchantProviderBadge').classList.remove('hidden');
-        document.getElementById('portalMerchantProviderBadge').textContent = provider;
-      } else {
-        document.getElementById('portalMerchantProviderBadge').classList.add('hidden');
-      }
-    }
     if (document.getElementById('portalScannerTypeBadge')) {
-      if (isMerchant) {
-        document.getElementById('portalScannerTypeBadge').classList.add('hidden');
-      } else {
-        document.getElementById('portalScannerTypeBadge').classList.remove('hidden');
-        document.getElementById('portalScannerTypeBadge').textContent = `Personal UPI • Max ${sym}${maxLimit.toLocaleString()}/scan`;
-      }
+      document.getElementById('portalScannerTypeBadge').classList.remove('hidden');
+      document.getElementById('portalScannerTypeBadge').textContent = `UPI Scanner • Max ${sym}${maxLimit.toLocaleString()}/scan`;
     }
 
     // Update UTR placeholder for split mode
@@ -1031,17 +970,16 @@ function populatePaymentStep(data) {
         : 'Optional: 12-digit UTR from UPI app receipt';
     }
 
-    // Render Split Payment Tabs if fee > ₹2,000 in personal mode
+    // Render Split Payment Tabs if fee > ₹2,000
     renderSplitPaymentCard();
 
-    // Pick default QR mode from Admin settings (default: uploaded scanner first for personal mode!)
-    const preferUploaded = !isMerchant && (
+    // Pick default QR mode from Admin settings (default: uploaded scanner first!)
+    const preferUploaded = (
       payment.useCustomQr ||
       (settings.scannerImage && settings.scannerImage !== '/scanner.png') ||
       Boolean(splitPlan.parts[0]?.customAmountScanner)
     ) && (payment.customQrDisplayMode || settings.customQrDisplayMode || 'uploaded_first') === 'uploaded_first';
 
-    switchPaymentMode('upi');
     switchQrMode(preferUploaded ? 'custom' : 'dynamic');
   }
 }
@@ -1138,29 +1076,6 @@ function toggleCurrentSplitPartDone(checked) {
 }
 window.toggleCurrentSplitPartDone = toggleCurrentSplitPartDone;
 
-let currentPaymentMode = 'upi';
-
-function switchPaymentMode(mode) {
-  currentPaymentMode = mode;
-  const upiBox = document.getElementById('paymentModeUpiContainer');
-  const bankBox = document.getElementById('paymentModeBankContainer');
-  const tabUpi = document.getElementById('tabModeUpi');
-  const tabBank = document.getElementById('tabModeBank');
-
-  if (mode === 'bank') {
-    if (upiBox) upiBox.classList.add('hidden');
-    if (bankBox) bankBox.classList.remove('hidden');
-    if (tabBank) tabBank.className = 'flex-1 py-2 px-2.5 rounded-xl bg-white text-indigo-950 font-black shadow-xs border border-indigo-300 transition flex items-center justify-center gap-1.5 cursor-pointer';
-    if (tabUpi) tabUpi.className = 'flex-1 py-2 px-2.5 rounded-xl text-slate-600 hover:text-slate-900 font-bold transition flex items-center justify-center gap-1.5 cursor-pointer';
-    selectPayingApp('Bank Transfer / NEFT');
-  } else {
-    if (bankBox) bankBox.classList.add('hidden');
-    if (upiBox) upiBox.classList.remove('hidden');
-    if (tabUpi) tabUpi.className = 'flex-1 py-2 px-2.5 rounded-xl bg-white text-emerald-950 font-black shadow-xs border border-emerald-300 transition flex items-center justify-center gap-1.5 cursor-pointer';
-    if (tabBank) tabBank.className = 'flex-1 py-2 px-2.5 rounded-xl text-slate-600 hover:text-slate-900 font-bold transition flex items-center justify-center gap-1.5 cursor-pointer';
-  }
-}
-
 function copyText(text, successMsg = 'Copied to clipboard!') {
   if (!text) return;
   const clean = String(text).trim();
@@ -1173,25 +1088,21 @@ function copyText(text, successMsg = 'Copied to clipboard!') {
 
 function copyMerchantOrMobile() {
   if (!activeStudentData) return;
-  const isMerchant = Boolean(activeStudentData.payment?.isMerchantAccount && activeStudentData.settings?.accountType === 'merchant' && activeStudentData.payment?.merchantUpiId);
   const rawPhone = String(activeStudentData.settings?.ownerPhone || '9814124392');
   const cleanPhone = rawPhone.replace(/[^0-9]/g, '').slice(-10) || '9814124392';
-  const textToCopy = isMerchant 
-    ? activeStudentData.payment.merchantUpiId
-    : cleanPhone;
 
-  navigator.clipboard.writeText(textToCopy).then(() => {
+  navigator.clipboard.writeText(cleanPhone).then(() => {
     const btn = document.getElementById('btnCopyMobile');
     if (btn) {
       btn.innerHTML = `<span>✓ Copied!</span>`;
       btn.classList.add('bg-emerald-600');
       setTimeout(() => {
-        btn.innerHTML = `<span id="btnCopyMobileText">${isMerchant ? '📋 Copy VPA' : '📋 Copy Mobile'}</span>`;
+        btn.innerHTML = `<span id="btnCopyMobileText">📋 Copy Mobile</span>`;
         btn.classList.remove('bg-emerald-600');
       }, 2500);
     }
   }).catch(() => {
-    prompt('Copy:', textToCopy);
+    prompt('Copy Mobile Number:', cleanPhone);
   });
 }
 window.copyMerchantOrMobile = copyMerchantOrMobile;
@@ -1218,7 +1129,6 @@ function switchQrMode(mode = 'custom') {
 
   const payment = activeStudentData.payment;
   const settings = activeStudentData.settings || {};
-  const isMerchant = Boolean(payment.isMerchantAccount && settings.accountType === 'merchant' && payment.merchantUpiId);
   const isClubbed = activeStudentData.isClubbed && activeStudentData.studentsInPayment && activeStudentData.studentsInPayment.length > 1;
   const fullTotal = isClubbed ? activeStudentData.totalAmount : activeStudentData.amount;
   const activePart = getActiveSplitPart();
@@ -1239,34 +1149,16 @@ function switchQrMode(mode = 'custom') {
     ? settings.scannerImage
     : (payment.scannerImage && payment.scannerImage !== '/scanner.png' ? payment.scannerImage : null);
   const bestUploadedScanner = exactAmountScanner || mainUploadedScanner;
-  const hasAnyUploaded = Boolean(bestUploadedScanner) || (!isMerchant && Boolean(payment.useCustomQr));
 
-  if (toggleRow) {
-    if (isMerchant) {
-      toggleRow.classList.add('hidden');
-    } else {
-      toggleRow.classList.remove('hidden');
-    }
-  }
+  if (toggleRow) toggleRow.classList.remove('hidden');
+  if (btnDynamic) btnDynamic.textContent = `⚡ Pre-filled ${formattedAmt}`;
+  if (btnUploaded) btnUploaded.textContent = exactAmountScanner ? `📷 Exact ${formattedAmt} QR` : '📷 Uploaded QR';
 
-  if (btnDynamic) {
-    btnDynamic.textContent = `⚡ Pre-filled ${formattedAmt}`;
-  }
-  if (btnUploaded) {
-    btnUploaded.textContent = exactAmountScanner ? `📷 Exact ${formattedAmt} QR` : '📷 Uploaded QR';
-  }
-
-  const useUploadedView = (mode === 'custom') && (hasAnyUploaded || !isMerchant);
   const dynamicSrc = (activePart && activePart.qrDataUrl) || payment.dynamicQrDataUrl || payment.qrDataUrl || payment.cleanQrDataUrl || '/scanner.png';
   const uploadedSrc = bestUploadedScanner || settings.scannerImage || '/scanner.png';
 
   let activeImgSrc = dynamicSrc;
-  if (isMerchant) {
-    activeImgSrc = dynamicSrc;
-    if (qrHint) {
-      qrHint.innerHTML = `<span>🔒 <strong>Verified Merchant QR (${formattedAmt} Pre-filled):</strong> Scan with Google Pay, PhonePe, Paytm, or BHIM.</span>`;
-    }
-  } else if (useUploadedView && (bestUploadedScanner || payment.useCustomQr)) {
+  if (mode === 'custom' && (bestUploadedScanner || payment.useCustomQr)) {
     activeImgSrc = uploadedSrc;
     if (btnUploaded) btnUploaded.className = 'py-1.5 px-2 rounded-lg bg-white text-emerald-950 font-black shadow-2xs border border-emerald-300 transition cursor-pointer';
     if (btnDynamic) btnDynamic.className = 'py-1.5 px-2 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer';
@@ -1282,7 +1174,7 @@ function switchQrMode(mode = 'custom') {
     if (btnDynamic) btnDynamic.className = 'py-1.5 px-2 rounded-lg bg-white text-emerald-950 font-black shadow-2xs border border-emerald-300 transition cursor-pointer';
     if (btnUploaded) btnUploaded.className = 'py-1.5 px-2 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer';
     if (qrHint) {
-      qrHint.innerHTML = `<span>⚡ <strong>Pre-filled ${formattedAmt} QR:</strong> Amount <strong>${formattedAmt}</strong> is auto-filled${isSplit ? ` (within ${sym}${maxLim.toLocaleString()} personal UPI limit)` : ''}.</span>`;
+      qrHint.innerHTML = `<span>⚡ <strong>Pre-filled ${formattedAmt} QR:</strong> Amount <strong>${formattedAmt}</strong> is auto-filled${isSplit ? ` (within ${sym}${maxLim.toLocaleString()} UPI scanner limit)` : ''}.</span>`;
     }
   }
 
@@ -1299,10 +1191,8 @@ function updateMobileAppLinks() {
   if (!activeStudentData || !activeStudentData.payment) return;
   const payment = activeStudentData.payment;
   const settings = activeStudentData.settings || {};
-  const isMerchant = Boolean(payment.isMerchantAccount && settings.accountType === 'merchant' && payment.merchantUpiId);
-  const upiId = (isMerchant ? payment.merchantUpiId : (settings.upiId || payment.upiId || 'himanshu1461@ptyes')).trim();
-  const payee = (isMerchant ? (settings.merchantBusinessName || 'RAM RAM JI TRANSPORT') : (settings.upiPayeeName || payment.payeeName || 'HIMANSHU  WALIA')).trim();
-  const mcc = (payment.merchantMcc || settings.merchantMcc || '4111').trim();
+  const upiId = (settings.upiId || payment.upiId || 'himanshu1461@ptyes').trim();
+  const payee = (settings.upiPayeeName || payment.payeeName || 'HIMANSHU  WALIA').trim();
 
   const isClubbed = activeStudentData.isClubbed && activeStudentData.studentsInPayment && activeStudentData.studentsInPayment.length > 1;
   const fullTotal = isClubbed ? activeStudentData.totalAmount : activeStudentData.amount;
@@ -1314,13 +1204,8 @@ function updateMobileAppLinks() {
   const noteSuffix = isSplit ? ` P${activePart.partNumber}of${activePart.totalParts}` : '';
   const note = `Bus Fee ${activeStudentData.name} ${targetMonth}${noteSuffix}`.replace(/[^a-zA-Z0-9 -]/g, ' ').substring(0, 50);
 
-  // Dynamic URI with exact amount (<= ₹2,000 per part in personal scanner mode!)
-  let uri = '';
-  if (isMerchant) {
-    uri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(payee)}&mc=${encodeURIComponent(mcc)}&mode=02&purpose=00&am=${cleanAmount}&cu=INR&tn=${encodeURIComponent(note)}`;
-  } else {
-    uri = (activePart && activePart.upiUri) || `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(payee)}&am=${cleanAmount}&cu=INR&tn=${encodeURIComponent(note)}`;
-  }
+  // Dynamic URI with exact amount (<= ₹2,000 per part!)
+  const uri = (activePart && activePart.upiUri) || `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(payee)}&am=${cleanAmount}&cu=INR&tn=${encodeURIComponent(note)}`;
 
   const linkPhonePe = document.getElementById('linkPhonePe');
   const linkGPay = document.getElementById('linkGPay');
