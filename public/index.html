@@ -853,71 +853,37 @@ Bus #07, Highway Express -> City Center" class="w-full px-3 py-2 border border-s
             <span id="qrUploadStatus" class="text-xs text-slate-500 font-medium"></span>
           </div>
           <p class="text-[10px] text-slate-600 leading-relaxed">
-            💡 Upload your Paytm / PhonePe / GPay QR here. It will automatically be used for fixed fees <strong>up to ₹2,000</strong> per scan. For fees above ₹2,000 (like ₹2,310), parents automatically get <strong>2 quick fixed-fee scans (₹2,000 + ₹310)</strong>!
+            💡 Upload your Paytm / PhonePe / GPay QR once — this <strong>single scanner</strong> is used for all student fee payments.
           </p>
         </div>
 
-        <!-- Personal Scanner Fixed Fee Rules (Up to ₹2,000) -->
+        <!-- Single Scanner Display Settings -->
         <div class="bg-emerald-50/70 border-2 border-emerald-200 rounded-2xl p-4 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div>
               <div class="text-xs font-black text-emerald-950 uppercase tracking-wide flex items-center gap-1.5">
                 <span>🔒</span>
-                <span>Uploaded Scanner Fixed Fee (Up to ₹2,000)</span>
+                <span>Single Scanner Mode</span>
               </div>
-              <div class="text-[11px] text-emerald-800">Uses your uploaded UPI scanner directly</div>
+              <div class="text-[11px] text-emerald-800">One scanner only — no split payments</div>
             </div>
-            <span class="text-[10px] font-black bg-emerald-200 text-emerald-900 px-2 py-0.5 rounded-full shrink-0">Max ₹2,000 / scan</span>
+            <span class="text-[10px] font-black bg-emerald-200 text-emerald-900 px-2 py-0.5 rounded-full shrink-0">1 Scanner Only</span>
           </div>
 
           <label class="flex items-start gap-2.5 cursor-pointer select-none bg-white/90 p-2.5 rounded-xl border border-emerald-200">
             <input type="checkbox" id="settingsUseCustomQr" class="mt-0.5 w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500">
             <div>
-              <div class="text-xs font-bold text-slate-900">Use my uploaded scanner image on Parent Portal</div>
-              <div class="text-[10px] text-slate-500">Shows the exact QR image you uploaded for all scans up to ₹2,000.</div>
+              <div class="text-xs font-bold text-slate-900">Show my uploaded scanner image on Parent Portal</div>
+              <div class="text-[10px] text-slate-500">Uses the single QR image you uploaded above for every student.</div>
             </div>
           </label>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">Scanner Display Mode</label>
-              <select id="settingsCustomQrDisplayMode" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-bold text-slate-800 bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                <option value="uploaded_first">My Uploaded Scanner First (Recommended)</option>
-                <option value="dynamic_first">Pre-filled Amount QR First (Toggle to Uploaded)</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">Max Per Scan Limit (₹)</label>
-              <input type="number" id="settingsPersonalScannerLimit" min="100" max="2000" step="10" value="2000" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-black text-slate-800 bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-              <p class="text-[9px] text-slate-500 mt-0.5">Personal UPI QR cap: ₹100 – ₹2,000</p>
-            </div>
-          </div>
-
-          <label class="flex items-start gap-2.5 cursor-pointer select-none bg-white/90 p-2.5 rounded-xl border border-emerald-200">
-            <input type="checkbox" id="settingsSplitAboveLimit" class="mt-0.5 w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500">
-            <div>
-              <div class="text-xs font-bold text-slate-900">Auto-split fees above ₹2,000 into scans ≤ ₹2,000</div>
-              <div class="text-[10px] text-slate-500">Example: ₹2,310 becomes <strong>Part 1: ₹2,000</strong> + <strong>Part 2: ₹310</strong>. Parents can scan both parts safely using your uploaded scanner.</div>
-            </div>
-          </label>
-
-          <!-- Optional Amount-Specific Fixed-Fee Scanners -->
-          <div class="pt-2 border-t border-emerald-200/80 space-y-2">
-            <div class="text-[11px] font-black text-emerald-950 uppercase tracking-wide">Optional: Amount-Specific Fixed Scanners (≤ ₹2,000)</div>
-            <p class="text-[10px] text-emerald-800 leading-tight">
-              If you saved a QR with a locked amount inside GPay / PhonePe / Paytm (e.g. <strong>₹2,000</strong>, <strong>₹1,850</strong>, or <strong>₹310</strong>), upload it here. Parents paying that exact amount will see that exact QR automatically!
-            </p>
-            <div class="flex flex-wrap items-center gap-2">
-              <input type="number" id="amountQrValueInput" min="1" max="2000" step="1" placeholder="Amount (₹1–2000)" class="w-36 px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs font-bold bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-              <input type="file" id="amountQrFileInput" accept="image/png, image/jpeg, image/jpg, image/webp" class="hidden" onchange="handleAmountQrUpload(event)">
-              <button type="button" onclick="triggerAmountQrUpload()" class="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs rounded-lg shadow-xs transition cursor-pointer flex items-center gap-1">
-                <span>📤 Upload Fixed-Amount QR</span>
-              </button>
-              <span id="amountQrUploadStatus" class="text-[10px] text-emerald-800 font-semibold"></span>
-            </div>
-            <div id="amountScannersList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-              <!-- Populated dynamically by admin.js -->
-            </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">Default Scanner Display</label>
+            <select id="settingsCustomQrDisplayMode" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-bold text-slate-800 bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+              <option value="uploaded_first">My Uploaded Scanner First (Recommended)</option>
+              <option value="dynamic_first">Pre-filled Amount QR First (Toggle to Uploaded)</option>
+            </select>
           </div>
         </div>
 

@@ -876,59 +876,26 @@ function populatePaymentStep(data) {
       document.getElementById('formLockedAmountDisplay').textContent = formattedAmount;
     }
 
-    // Setup Personal Uploaded Scanner (Up to ₹2,000)
+    // Setup Single Uploaded Scanner
     const payment = data.payment || {};
     const settings = data.settings || {};
     const personalUpi = settings.upiId || payment.upiId || 'himanshu1461@ptyes';
     const personalPayee = settings.upiPayeeName || payment.payeeName || 'HIMANSHU  WALIA';
-    const upiVpa = personalUpi;
-    const maxLimit = Number(payment.personalScannerLimit || settings.personalScannerLimit || 2000);
     const ownerPhoneRaw = String(settings.ownerPhone || '9814124392');
     const cleanPhone = ownerPhoneRaw.replace(/[^0-9]/g, '').slice(-10) || '9814124392';
-
-    // Initialize split plan state
-    const splitPlan = payment.splitPlan || {
-      isSplit: false,
-      maxPerScan: maxLimit,
-      totalAmount: currentTotal,
-      parts: [{
-        partNumber: 1,
-        totalParts: 1,
-        amount: currentTotal,
-        label: 'Fixed Fee',
-        upiUri: payment.dynamicUri,
-        qrDataUrl: payment.dynamicQrDataUrl,
-        customAmountScanner: payment.exactAmountScanner || null
-      }]
-    };
-    activeSplitPlan = splitPlan;
-    activeSplitPartIndex = 0;
-    completedSplitParts = {};
 
     // Update Advisory Banner
     const advisoryTitle = document.getElementById('advisoryTitleText');
     const advisoryBadge = document.getElementById('advisoryBadge');
     const advisoryDesc = document.getElementById('advisoryDesc');
 
-    if (splitPlan.isSplit) {
-      const partSummary = splitPlan.parts.map(p => `${sym}${Number(p.amount).toLocaleString()}`).join(' + ');
-      if (advisoryTitle) advisoryTitle.textContent = `Uploaded Scanner Mode (Max ${sym}${maxLimit.toLocaleString()} / scan)`;
-      if (advisoryBadge) {
-        advisoryBadge.textContent = `${splitPlan.parts.length} Quick Scans`;
-        advisoryBadge.className = 'text-[9px] font-black bg-amber-200 text-amber-950 px-1.5 py-0.2 rounded-full shrink-0';
-      }
-      if (advisoryDesc) {
-        advisoryDesc.innerHTML = `Pay <strong>${formattedAmount}</strong> using the uploaded scanner in <strong>${splitPlan.parts.length} fixed scans (${partSummary})</strong> — or pay full <strong>${formattedAmount}</strong> in 1 transfer via Mobile Number.`;
-      }
-    } else {
-      if (advisoryTitle) advisoryTitle.textContent = `Uploaded Scanner Active (≤ ${sym}${maxLimit.toLocaleString()})`;
-      if (advisoryBadge) {
-        advisoryBadge.textContent = '✓ Within Limit';
-        advisoryBadge.className = 'text-[9px] font-black bg-emerald-200 text-emerald-900 px-1.5 py-0.2 rounded-full shrink-0';
-      }
-      if (advisoryDesc) {
-        advisoryDesc.innerHTML = `Exact fixed fee <strong>${formattedAmount}</strong> is within the <strong>${sym}${maxLimit.toLocaleString()}</strong> UPI scanner limit. Scan the uploaded QR directly or tap an app below.`;
-      }
+    if (advisoryTitle) advisoryTitle.textContent = 'Single Official UPI Scanner';
+    if (advisoryBadge) {
+      advisoryBadge.textContent = '✓ Verified Payee';
+      advisoryBadge.className = 'text-[9px] font-black bg-emerald-200 text-emerald-900 px-1.5 py-0.2 rounded-full shrink-0';
+    }
+    if (advisoryDesc) {
+      advisoryDesc.innerHTML = `Pay the full fixed fee <strong>${formattedAmount}</strong> using the single scanner below or directly via Mobile Number (<strong>${cleanPhone}</strong>).`;
     }
 
     // Update Option A Card (Mobile Number)
@@ -941,7 +908,7 @@ function populatePaymentStep(data) {
     const optionAFootnote = document.getElementById('methodOptionAFootnote');
 
     if (optionATitle) optionATitle.textContent = 'Option A: Pay via Mobile No.';
-    if (optionABadge) optionABadge.textContent = splitPlan.isSplit ? 'Full Fee in 1 Pay' : 'Fast & Safe';
+    if (optionABadge) optionABadge.textContent = 'Full Fee in 1 Pay';
     if (payeeLabel) payeeLabel.textContent = personalPayee;
     if (verifiedPill) verifiedPill.textContent = '✓ Linked on UPI';
     if (mobileDisplay) mobileDisplay.textContent = cleanPhone;
@@ -955,126 +922,24 @@ function populatePaymentStep(data) {
       document.getElementById('portalPayeeName').textContent = `Payee: ${personalPayee}`;
     }
     if (document.getElementById('portalPayeeVpa')) {
-      document.getElementById('portalPayeeVpa').textContent = upiVpa;
-    }
-    if (document.getElementById('portalScannerTypeBadge')) {
-      document.getElementById('portalScannerTypeBadge').classList.remove('hidden');
-      document.getElementById('portalScannerTypeBadge').textContent = `UPI Scanner • Max ${sym}${maxLimit.toLocaleString()}/scan`;
+      document.getElementById('portalPayeeVpa').textContent = personalUpi;
     }
 
-    // Update UTR placeholder for split mode
+    // Update UTR placeholder
     const utrInput = document.getElementById('parentUtrInput');
     if (utrInput) {
-      utrInput.placeholder = splitPlan.isSplit
-        ? `Optional: Enter UTRs for all ${splitPlan.parts.length} parts (e.g. UTR1, UTR2)`
-        : 'Optional: 12-digit UTR from UPI app receipt';
+      utrInput.placeholder = 'Optional: 12-digit UTR from UPI app receipt';
     }
 
-    // Render Split Payment Tabs if fee > ₹2,000
-    renderSplitPaymentCard();
-
-    // Pick default QR mode from Admin settings (default: uploaded scanner first!)
-    const preferUploaded = (
-      payment.useCustomQr ||
-      (settings.scannerImage && settings.scannerImage !== '/scanner.png') ||
-      Boolean(splitPlan.parts[0]?.customAmountScanner)
-    ) && (payment.customQrDisplayMode || settings.customQrDisplayMode || 'uploaded_first') === 'uploaded_first';
+    // Pick default scanner display from Admin settings (default: uploaded scanner first!)
+    const hasUploaded = Boolean(
+      payment.useCustomQr || (settings.scannerImage && settings.scannerImage !== '/scanner.png')
+    );
+    const preferUploaded = hasUploaded && (payment.customQrDisplayMode || settings.customQrDisplayMode || 'uploaded_first') === 'uploaded_first';
 
     switchQrMode(preferUploaded ? 'custom' : 'dynamic');
   }
 }
-
-let activeSplitPlan = null;
-let activeSplitPartIndex = 0;
-let completedSplitParts = {};
-
-function getActiveSplitPart() {
-  if (!activeSplitPlan || !activeSplitPlan.parts || !activeSplitPlan.parts.length) {
-    return null;
-  }
-  return activeSplitPlan.parts[activeSplitPartIndex] || activeSplitPlan.parts[0];
-}
-
-function renderSplitPaymentCard() {
-  const card = document.getElementById('splitPaymentCard');
-  const tabs = document.getElementById('splitPartsTabs');
-  const heading = document.getElementById('splitPaymentHeading');
-  const subtext = document.getElementById('splitPaymentSubtext');
-  const doneCb = document.getElementById('splitPartDoneCheckbox');
-  const doneLabel = document.getElementById('splitPartDoneLabel');
-
-  if (!card || !tabs) return;
-
-  if (!activeSplitPlan || !activeSplitPlan.isSplit) {
-    card.classList.add('hidden');
-    return;
-  }
-
-  const sym = activeStudentData?.settings?.currencySymbol || '₹';
-  const maxLim = activeSplitPlan.maxPerScan || 2000;
-  const parts = activeSplitPlan.parts || [];
-  card.classList.remove('hidden');
-
-  if (heading) {
-    heading.textContent = `${parts.length} Quick Fixed Scans (Max ${sym}${Number(maxLim).toLocaleString()} each)`;
-  }
-  if (subtext) {
-    const breakdown = parts.map(p => `${sym}${Number(p.amount).toLocaleString()}`).join(' + ');
-    subtext.innerHTML = `Total <strong>${sym}${Number(activeSplitPlan.totalAmount).toLocaleString()}</strong> = <strong>${breakdown}</strong>. Each scan stays within the ${sym}${Number(maxLim).toLocaleString()} personal scanner limit.`;
-  }
-
-  tabs.className = parts.length === 2 ? 'grid grid-cols-2 gap-1.5' : 'grid grid-cols-2 sm:grid-cols-3 gap-1.5';
-  tabs.innerHTML = parts.map((part, idx) => {
-    const isActive = idx === activeSplitPartIndex;
-    const isDone = Boolean(completedSplitParts[idx]);
-    return `
-      <button type="button" onclick="selectSplitPart(${idx})" class="py-2 px-2 rounded-xl border-2 text-left transition cursor-pointer ${
-        isActive
-          ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs'
-          : isDone
-            ? 'bg-emerald-50 text-emerald-900 border-emerald-300'
-            : 'bg-white text-slate-800 border-amber-200 hover:border-amber-400'
-      }">
-        <div class="text-[9px] font-bold uppercase tracking-wider ${isActive ? 'text-emerald-100' : 'text-slate-500'}">
-          ${isDone ? '✓ Paid' : `Scan ${part.partNumber} of ${part.totalParts}`}
-        </div>
-        <div class="text-xs font-black">${sym}${Number(part.amount).toLocaleString()}</div>
-      </button>
-    `;
-  }).join('');
-
-  const current = parts[activeSplitPartIndex] || parts[0];
-  if (doneCb && doneLabel && current) {
-    doneCb.checked = Boolean(completedSplitParts[activeSplitPartIndex]);
-    doneLabel.textContent = `Mark Scan ${current.partNumber} (${sym}${Number(current.amount).toLocaleString()}) as paid`;
-  }
-}
-
-function selectSplitPart(idx) {
-  if (!activeSplitPlan || !activeSplitPlan.parts || !activeSplitPlan.parts[idx]) return;
-  activeSplitPartIndex = idx;
-  renderSplitPaymentCard();
-  const part = activeSplitPlan.parts[idx];
-  const settings = activeStudentData?.settings || {};
-  const payment = activeStudentData?.payment || {};
-  const hasUploaded = Boolean(part.customAmountScanner || payment.useCustomQr || (settings.scannerImage && settings.scannerImage !== '/scanner.png'));
-  const preferUploaded = (part.customAmountScanner) || (hasUploaded && (payment.customQrDisplayMode || settings.customQrDisplayMode || 'uploaded_first') === 'uploaded_first');
-  switchQrMode(preferUploaded ? 'custom' : 'dynamic');
-}
-window.selectSplitPart = selectSplitPart;
-
-function toggleCurrentSplitPartDone(checked) {
-  completedSplitParts[activeSplitPartIndex] = Boolean(checked);
-  renderSplitPaymentCard();
-  // Auto-advance to the next unpaid part for smoother UX
-  if (checked && activeSplitPlan && activeSplitPlan.parts) {
-    const nextIdx = activeSplitPlan.parts.findIndex((_, i) => !completedSplitParts[i]);
-    if (nextIdx !== -1 && nextIdx !== activeSplitPartIndex) {
-      setTimeout(() => selectSplitPart(nextIdx), 300);
-    }
-  }
-}
-window.toggleCurrentSplitPartDone = toggleCurrentSplitPartDone;
 
 function copyText(text, successMsg = 'Copied to clipboard!') {
   if (!text) return;
@@ -1121,67 +986,43 @@ function switchQrMode(mode = 'custom') {
   const qrHeaderBadge = document.getElementById('qrHeaderBadge');
   const btnCopyFeeAmt = document.getElementById('btnCopyFeeAmount');
   const btnDownload = document.getElementById('btnDownloadScanner');
-  const btnUploaded = document.getElementById('btnQrModeUploaded');
-  const btnDynamic = document.getElementById('btnQrModeDynamic');
-  const toggleRow = document.getElementById('qrModeToggleRow');
 
   if (!activeStudentData || !activeStudentData.payment) return;
 
   const payment = activeStudentData.payment;
   const settings = activeStudentData.settings || {};
   const isClubbed = activeStudentData.isClubbed && activeStudentData.studentsInPayment && activeStudentData.studentsInPayment.length > 1;
-  const fullTotal = isClubbed ? activeStudentData.totalAmount : activeStudentData.amount;
-  const activePart = getActiveSplitPart();
-  const isSplit = Boolean(activeSplitPlan && activeSplitPlan.isSplit && activePart);
-  const displayAmt = isSplit ? Number(activePart.amount) : Number(fullTotal);
+  const fullTotal = Number(isClubbed ? activeStudentData.totalAmount : activeStudentData.amount);
   const sym = settings.currencySymbol || '₹';
-  const formattedAmt = `${sym}${displayAmt.toLocaleString()}`;
-  const partLabel = isSplit ? `Part ${activePart.partNumber}/${activePart.totalParts}: ` : '';
-  const maxLim = Number(payment.personalScannerLimit || settings.personalScannerLimit || 2000);
+  const formattedAmt = `${sym}${fullTotal.toLocaleString()}`;
 
   if (overlayAmt) overlayAmt.textContent = formattedAmt;
-  if (qrHeaderBadge) qrHeaderBadge.textContent = `🔒 ${partLabel}${formattedAmt}`;
+  if (qrHeaderBadge) qrHeaderBadge.textContent = `🔒 ${formattedAmt}`;
   if (btnCopyFeeAmt) btnCopyFeeAmt.textContent = formattedAmt;
 
-  // Determine uploaded scanner image (prefer exact amount-specific scanner if uploaded!)
-  const exactAmountScanner = (activePart && activePart.customAmountScanner) || (!isSplit ? payment.exactAmountScanner : null);
   const mainUploadedScanner = (settings.scannerImage && settings.scannerImage !== '/scanner.png')
     ? settings.scannerImage
     : (payment.scannerImage && payment.scannerImage !== '/scanner.png' ? payment.scannerImage : null);
-  const bestUploadedScanner = exactAmountScanner || mainUploadedScanner;
-
-  if (toggleRow) toggleRow.classList.remove('hidden');
-  if (btnDynamic) btnDynamic.textContent = `⚡ Pre-filled ${formattedAmt}`;
-  if (btnUploaded) btnUploaded.textContent = exactAmountScanner ? `📷 Exact ${formattedAmt} QR` : '📷 Uploaded QR';
-
-  const dynamicSrc = (activePart && activePart.qrDataUrl) || payment.dynamicQrDataUrl || payment.qrDataUrl || payment.cleanQrDataUrl || '/scanner.png';
-  const uploadedSrc = bestUploadedScanner || settings.scannerImage || '/scanner.png';
+  const dynamicSrc = payment.dynamicQrDataUrl || payment.qrDataUrl || payment.cleanQrDataUrl || '/scanner.png';
+  const uploadedSrc = mainUploadedScanner || settings.scannerImage || '/scanner.png';
 
   let activeImgSrc = dynamicSrc;
-  if (mode === 'custom' && (bestUploadedScanner || payment.useCustomQr)) {
+  if (mode === 'custom' && (mainUploadedScanner || payment.useCustomQr)) {
     activeImgSrc = uploadedSrc;
-    if (btnUploaded) btnUploaded.className = 'py-1.5 px-2 rounded-lg bg-white text-emerald-950 font-black shadow-2xs border border-emerald-300 transition cursor-pointer';
-    if (btnDynamic) btnDynamic.className = 'py-1.5 px-2 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer';
     if (qrHint) {
-      if (exactAmountScanner) {
-        qrHint.innerHTML = `<span>✓ <strong>Exact Uploaded ${formattedAmt} Scanner:</strong> Scan directly or save to gallery. Within ${sym}${maxLim.toLocaleString()} limit.</span>`;
-      } else {
-        qrHint.innerHTML = `<span>📷 <strong>Uploaded Scanner (${formattedAmt} Fixed):</strong> Scan this exact QR (or save & scan from gallery) and pay <strong>${formattedAmt}</strong>.</span>`;
-      }
+      qrHint.innerHTML = `<span>📷 <strong>Single Official Scanner:</strong> Scan once (or save & scan from gallery) and pay <strong>${formattedAmt}</strong>.</span>`;
     }
   } else {
     activeImgSrc = dynamicSrc;
-    if (btnDynamic) btnDynamic.className = 'py-1.5 px-2 rounded-lg bg-white text-emerald-950 font-black shadow-2xs border border-emerald-300 transition cursor-pointer';
-    if (btnUploaded) btnUploaded.className = 'py-1.5 px-2 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer';
     if (qrHint) {
-      qrHint.innerHTML = `<span>⚡ <strong>Pre-filled ${formattedAmt} QR:</strong> Amount <strong>${formattedAmt}</strong> is auto-filled${isSplit ? ` (within ${sym}${maxLim.toLocaleString()} UPI scanner limit)` : ''}.</span>`;
+      qrHint.innerHTML = `<span>🔒 <strong>Fixed Fee Scanner (${formattedAmt}):</strong> Scan once with Paytm, PhonePe, GPay, or BHIM. Amount <strong>${formattedAmt}</strong> is pre-filled.</span>`;
     }
   }
 
   if (qrImg) qrImg.src = activeImgSrc;
   if (btnDownload) {
     btnDownload.href = activeImgSrc;
-    btnDownload.setAttribute('download', `bus-fee-${displayAmt}-qr.png`);
+    btnDownload.setAttribute('download', `bus-fee-${fullTotal}-qr.png`);
   }
 
   updateMobileAppLinks();
@@ -1195,17 +1036,12 @@ function updateMobileAppLinks() {
   const payee = (settings.upiPayeeName || payment.payeeName || 'HIMANSHU  WALIA').trim();
 
   const isClubbed = activeStudentData.isClubbed && activeStudentData.studentsInPayment && activeStudentData.studentsInPayment.length > 1;
-  const fullTotal = isClubbed ? activeStudentData.totalAmount : activeStudentData.amount;
-  const activePart = getActiveSplitPart();
-  const isSplit = Boolean(activeSplitPlan && activeSplitPlan.isSplit && activePart);
-  const targetAmount = isSplit ? Number(activePart.amount) : Number(fullTotal || 0);
+  const targetAmount = Number((isClubbed ? activeStudentData.totalAmount : activeStudentData.amount) || 0);
   const cleanAmount = targetAmount.toFixed(2);
   const targetMonth = (activeStudentData.dueDetails && activeStudentData.dueDetails.targetMonth) || activeStudentData.billingPeriod || 'September 2026';
-  const noteSuffix = isSplit ? ` P${activePart.partNumber}of${activePart.totalParts}` : '';
-  const note = `Bus Fee ${activeStudentData.name} ${targetMonth}${noteSuffix}`.replace(/[^a-zA-Z0-9 -]/g, ' ').substring(0, 50);
+  const note = `Bus Fee ${activeStudentData.name} ${targetMonth}`.replace(/[^a-zA-Z0-9 -]/g, ' ').substring(0, 50);
 
-  // Dynamic URI with exact amount (<= ₹2,000 per part!)
-  const uri = (activePart && activePart.upiUri) || `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(payee)}&am=${cleanAmount}&cu=INR&tn=${encodeURIComponent(note)}`;
+  const uri = payment.dynamicUri || `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(payee)}&am=${cleanAmount}&cu=INR&tn=${encodeURIComponent(note)}`;
 
   const linkPhonePe = document.getElementById('linkPhonePe');
   const linkGPay = document.getElementById('linkGPay');
@@ -1219,19 +1055,14 @@ function updateMobileAppLinks() {
   if (linkPaytm) linkPaytm.href = uri.replace('upi://pay', 'paytmmp://pay');
   if (mobilePayBtnText) {
     const sym = settings.currencySymbol || '₹';
-    mobilePayBtnText.textContent = isSplit
-      ? `Pay Part ${activePart.partNumber} (${sym}${targetAmount.toLocaleString()}) in UPI App`
-      : `Pay ${sym}${targetAmount.toLocaleString()} in Any UPI App`;
+    mobilePayBtnText.textContent = `Pay ${sym}${targetAmount.toLocaleString()} in Any UPI App`;
   }
 }
 
 function copyAmount() {
   if (!activeStudentData) return;
   const isClubbed = activeStudentData.isClubbed && activeStudentData.studentsInPayment && activeStudentData.studentsInPayment.length > 1;
-  const fullTotal = isClubbed ? activeStudentData.totalAmount : activeStudentData.amount;
-  const activePart = getActiveSplitPart();
-  const isSplit = Boolean(activeSplitPlan && activeSplitPlan.isSplit && activePart);
-  const amt = isSplit ? Number(activePart.amount) : Number(fullTotal);
+  const amt = Number(isClubbed ? activeStudentData.totalAmount : activeStudentData.amount);
   const sym = activeStudentData.settings?.currencySymbol || '₹';
   navigator.clipboard.writeText(String(amt)).then(() => {
     const btn = document.getElementById('btnCopyAmount');

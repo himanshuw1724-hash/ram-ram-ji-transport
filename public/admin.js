@@ -3091,47 +3091,17 @@ function openSettingsModal() {
   const statusSpan = document.getElementById('qrUploadStatus');
   if (statusSpan) statusSpan.textContent = '';
 
-  // Personal Scanner Fixed Fee (Up to ₹2,000) controls
+  // Single Scanner controls
   const useCustomCb = document.getElementById('settingsUseCustomQr');
   if (useCustomCb) useCustomCb.checked = Boolean(currentSettings.useCustomQr);
   const displayModeSel = document.getElementById('settingsCustomQrDisplayMode');
   if (displayModeSel) displayModeSel.value = currentSettings.customQrDisplayMode || 'uploaded_first';
-  const limitInput = document.getElementById('settingsPersonalScannerLimit');
-  if (limitInput) limitInput.value = Math.min(2000, Math.max(100, Number(currentSettings.personalScannerLimit) || 2000));
-  const splitCb = document.getElementById('settingsSplitAboveLimit');
-  if (splitCb) splitCb.checked = currentSettings.splitAboveLimit !== undefined ? Boolean(currentSettings.splitAboveLimit) : true;
-  const amtStatus = document.getElementById('amountQrUploadStatus');
-  if (amtStatus) amtStatus.textContent = '';
-  renderAmountScannersList();
 
   // Admin Credentials
   const usernameInput = document.getElementById('settingsAdminUsername');
   const newPasswordInput = document.getElementById('settingsAdminNewPassword');
   if (usernameInput) usernameInput.value = currentSettings.adminUsername || 'admin';
   if (newPasswordInput) newPasswordInput.value = '';
-}
-
-function renderAmountScannersList() {
-  const container = document.getElementById('amountScannersList');
-  if (!container) return;
-  const map = (currentSettings && currentSettings.customAmountScanners) || {};
-  const entries = Object.entries(map).sort((a, b) => Number(a[0]) - Number(b[0]));
-  if (entries.length === 0) {
-    container.innerHTML = `<div class="col-span-full text-[10px] text-emerald-800/70 italic bg-white/60 border border-dashed border-emerald-200 rounded-lg p-2 text-center">No amount-specific scanners uploaded yet. Parents will use your main uploaded scanner for scans up to ₹2,000.</div>`;
-    return;
-  }
-  container.innerHTML = entries.map(([key, item]) => `
-    <div class="flex items-center justify-between gap-2 bg-white border border-emerald-200 rounded-xl p-2 shadow-2xs">
-      <div class="flex items-center gap-2 min-w-0">
-        <img src="${escapeHtml(item.image)}?t=${Date.now()}" alt="₹${escapeHtml(key)} QR" class="w-10 h-10 object-contain rounded-lg border border-slate-200 bg-slate-50 shrink-0">
-        <div class="min-w-0">
-          <div class="text-xs font-black text-emerald-950">₹${Number(key).toLocaleString()}</div>
-          <div class="text-[9px] text-slate-500 truncate">${escapeHtml(item.label || 'Fixed QR')}</div>
-        </div>
-      </div>
-      <button type="button" onclick="deleteAmountQr('${escapeHtml(key)}')" class="w-6 h-6 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-black border border-rose-200 cursor-pointer shrink-0" title="Remove ₹${escapeHtml(key)} scanner">&times;</button>
-    </div>
-  `).join('');
 }
 
 // Try decoding a UPI URI from an uploaded QR image using browser native BarcodeDetector (zero external deps)
@@ -3158,95 +3128,6 @@ async function tryDetectUpiFromQrImage(file) {
   }
   return null;
 }
-
-function triggerAmountQrUpload() {
-  const valInput = document.getElementById('amountQrValueInput');
-  const amt = Number(valInput?.value);
-  if (isNaN(amt) || amt < 1 || amt > 2000) {
-    showToast('Enter a fixed amount between ₹1 and ₹2,000 first.', 'error');
-    if (valInput) valInput.focus();
-    return;
-  }
-  document.getElementById('amountQrFileInput')?.click();
-}
-window.triggerAmountQrUpload = triggerAmountQrUpload;
-
-async function handleAmountQrUpload(event) {
-  const file = event.target.files && event.target.files[0];
-  event.target.value = '';
-  if (!file) return;
-
-  const valInput = document.getElementById('amountQrValueInput');
-  const fixedAmount = Number(valInput?.value);
-  if (isNaN(fixedAmount) || fixedAmount < 1 || fixedAmount > 2000) {
-    showToast('Fixed scanner amount must be between ₹1 and ₹2,000.', 'error');
-    return;
-  }
-  if (!file.type.startsWith('image/')) {
-    showToast('Please select a valid image file (PNG, JPG, WEBP)', 'error');
-    return;
-  }
-  if (file.size > 10 * 1024 * 1024) {
-    showToast('Image file size must be less than 10MB', 'error');
-    return;
-  }
-
-  const statusSpan = document.getElementById('amountQrUploadStatus');
-  if (statusSpan) statusSpan.textContent = `Uploading ₹${fixedAmount} QR...`;
-
-  const reader = new FileReader();
-  reader.onload = async function(e) {
-    try {
-      const res = await fetch('/api/settings/upload-qr', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          imageBase64: e.target.result,
-          fixedAmount,
-          label: `Uploaded Fixed ₹${fixedAmount} Scanner`
-        })
-      });
-      const json = await res.json();
-      if (json.success) {
-        currentSettings = json.data;
-        renderAmountScannersList();
-        if (valInput) valInput.value = '';
-        if (statusSpan) statusSpan.textContent = `✓ Saved ₹${fixedAmount} QR`;
-        showToast(`Fixed-amount scanner for ₹${fixedAmount} uploaded!`, 'success');
-      } else {
-        if (statusSpan) statusSpan.textContent = 'Upload failed';
-        showToast(json.error || 'Failed to upload fixed-amount scanner', 'error');
-      }
-    } catch (err) {
-      if (statusSpan) statusSpan.textContent = 'Upload error';
-      showToast('Error uploading fixed-amount scanner', 'error');
-    }
-  };
-  reader.readAsDataURL(file);
-}
-window.handleAmountQrUpload = handleAmountQrUpload;
-
-async function deleteAmountQr(amountKey) {
-  if (!confirm(`Remove uploaded scanner for ₹${amountKey}?`)) return;
-  try {
-    const res = await fetch('/api/settings/delete-amount-qr', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fixedAmount: amountKey })
-    });
-    const json = await res.json();
-    if (json.success) {
-      currentSettings = json.data;
-      renderAmountScannersList();
-      showToast(`Removed ₹${amountKey} scanner`, 'success');
-    } else {
-      showToast(json.error || 'Failed to remove scanner', 'error');
-    }
-  } catch (err) {
-    showToast('Error removing scanner', 'error');
-  }
-}
-window.deleteAmountQr = deleteAmountQr;
 
 function closeSettingsModal() {
   document.getElementById('settingsModal').classList.add('hidden');
@@ -3362,8 +3243,6 @@ window.resetQrToGenerated = resetQrToGenerated;
 
 async function handleSettingsSubmit(e) {
   e.preventDefault();
-  const rawLimit = Number(document.getElementById('settingsPersonalScannerLimit')?.value);
-  const clampedLimit = (!isNaN(rawLimit) && rawLimit >= 100) ? Math.min(2000, Math.floor(rawLimit)) : 2000;
 
   const payload = {
     upiId: document.getElementById('settingsUpiId').value.trim(),
@@ -3373,8 +3252,7 @@ async function handleSettingsSubmit(e) {
     ownerPhone: document.getElementById('settingsOwnerPhone').value.trim(),
     useCustomQr: document.getElementById('settingsUseCustomQr') ? document.getElementById('settingsUseCustomQr').checked : Boolean(currentSettings.useCustomQr),
     customQrDisplayMode: document.getElementById('settingsCustomQrDisplayMode') ? document.getElementById('settingsCustomQrDisplayMode').value : (currentSettings.customQrDisplayMode || 'uploaded_first'),
-    splitAboveLimit: document.getElementById('settingsSplitAboveLimit') ? document.getElementById('settingsSplitAboveLimit').checked : true,
-    personalScannerLimit: clampedLimit
+    splitAboveLimit: false
   };
 
   const adminUsername = document.getElementById('settingsAdminUsername') ? document.getElementById('settingsAdminUsername').value.trim() : '';

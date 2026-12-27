@@ -479,25 +479,17 @@ app.get('/api/pay/:token', async (req, res) => {
     // Prepare payment note (includes exact target month being cleared!)
     const note = `Bus Fee ${combinedNames} ${student.busNumber} ${targetMonth}`.replace(/[^a-zA-Z0-9 -]/g, ' ').substring(0, 50);
 
-    const isMerchant = settings.accountType === 'merchant' && Boolean(settings.merchantUpiId);
-    const activeUpiId = isMerchant ? settings.merchantUpiId : (settings.upiId || 'himanshu1461@ptyes');
-    const activePayeeName = isMerchant 
-      ? (settings.merchantBusinessName || settings.businessName || 'RAM RAM JI TRANSPORT')
-      : (settings.upiPayeeName || 'HIMANSHU  WALIA');
+    const isMerchant = false;
+    const activeUpiId = settings.upiId || 'himanshu1461@ptyes';
+    const activePayeeName = settings.upiPayeeName || 'HIMANSHU  WALIA';
 
     const personalScannerLimit = Math.min(2000, Math.max(100, Math.floor(Number(settings.personalScannerLimit) || 2000)));
-    const splitAboveLimit = settings.splitAboveLimit !== undefined ? Boolean(settings.splitAboveLimit) : true;
-    const customAmountScanners = (settings.customAmountScanners && typeof settings.customAmountScanners === 'object')
-      ? settings.customAmountScanners
-      : {};
+    const splitAboveLimit = false;
+    const customAmountScanners = {};
     const customQrDisplayMode = settings.customQrDisplayMode || 'uploaded_first';
 
     const merchantOptions = {
-      accountType: isMerchant ? 'merchant' : 'personal',
-      merchantUpiId: settings.merchantUpiId,
-      merchantBusinessName: settings.merchantBusinessName || settings.businessName,
-      merchantMcc: settings.merchantMcc || '4111',
-      merchantProvider: settings.merchantProvider || 'Paytm for Business'
+      accountType: 'personal'
     };
 
     const qrInfo = await generatePaymentQr(
@@ -508,28 +500,23 @@ app.get('/api/pay/:token', async (req, res) => {
       merchantOptions
     );
 
-    const splitPlan = (!isMerchant && splitAboveLimit)
-      ? await generateSplitParts(activeUpiId, activePayeeName, totalAmount, note, personalScannerLimit, customAmountScanners, merchantOptions)
-      : {
-          isSplit: false,
-          maxPerScan: isMerchant ? null : personalScannerLimit,
-          totalAmount: Number(totalAmount || 0),
-          parts: [{
-            partNumber: 1,
-            totalParts: 1,
-            amount: Number(totalAmount || 0),
-            label: 'Fixed Fee',
-            note,
-            upiUri: qrInfo.dynamicUri,
-            qrDataUrl: qrInfo.dynamicQrDataUrl,
-            customAmountScanner: !isMerchant && findAmountScanner(customAmountScanners, totalAmount)
-              ? findAmountScanner(customAmountScanners, totalAmount).image
-              : null,
-            customAmountScannerLabel: !isMerchant && findAmountScanner(customAmountScanners, totalAmount)
-              ? (findAmountScanner(customAmountScanners, totalAmount).label || '')
-              : ''
-          }]
-        };
+    // Single scanner mode: never split into multiple QR scans
+    const splitPlan = {
+      isSplit: false,
+      maxPerScan: personalScannerLimit,
+      totalAmount: Number(totalAmount || 0),
+      parts: [{
+        partNumber: 1,
+        totalParts: 1,
+        amount: Number(totalAmount || 0),
+        label: 'Fixed Fee',
+        note,
+        upiUri: qrInfo.dynamicUri,
+        qrDataUrl: qrInfo.dynamicQrDataUrl,
+        customAmountScanner: null,
+        customAmountScannerLabel: ''
+      }]
+    };
 
     const parentView = {
       token: student.token,

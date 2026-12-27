@@ -378,18 +378,18 @@
             <!-- OPTION 1: UPI & UPLOADED SCANNABLE QR CODE -->
             <div id="paymentModeUpiContainer" class="space-y-3.5">
               
-              <!-- 🛡️ ZERO-RISK ACCOUNT / PERSONAL SCANNER ADVISORY -->
+              <!-- 🛡️ VERIFIED PAYMENT ADVISORY -->
               <div id="upiRiskAdvisoryBanner" class="bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-50 border border-emerald-300 rounded-2xl p-3 text-left space-y-1 shadow-2xs max-w-[320px] mx-auto">
                 <div class="flex items-center justify-between gap-2">
                   <span id="advisoryTitle" class="text-[10px] font-black uppercase tracking-wider text-emerald-950 flex items-center gap-1">
-                    <span>🛡️</span> <span id="advisoryTitleText">Personal UPI Scanner (Up to ₹2,000 / scan)</span>
+                    <span>🛡️</span> <span id="advisoryTitleText">Single Official UPI Scanner</span>
                   </span>
                   <span id="advisoryBadge" class="text-[9px] font-black bg-emerald-200 text-emerald-900 px-1.5 py-0.2 rounded-full shrink-0">
                     ✓ Verified Payee
                   </span>
                 </div>
                 <p id="advisoryDesc" class="text-[10px] leading-tight text-emerald-900 font-medium">
-                  Pay safely using the uploaded scanner below (up to ₹2,000 per scan) or via Mobile Number (9814124392).
+                  Pay safely using the single uploaded scanner below or directly via Mobile Number (9814124392).
                 </p>
               </div>
 
@@ -420,28 +420,7 @@
                 </p>
               </div>
 
-              <!-- 🔀 SPLIT PAYMENT BOX (Only shown when fee > ₹2,000 on personal scanner) -->
-              <div id="splitPaymentCard" class="hidden bg-amber-50 border-2 border-amber-300 rounded-2xl p-3 text-left max-w-[320px] mx-auto space-y-2 shadow-2xs">
-                <div class="flex items-start justify-between gap-2">
-                  <div>
-                    <div class="text-[11px] font-black text-amber-950 flex items-center gap-1">
-                      <span>⚡</span> <span id="splitPaymentHeading">2 Quick Fixed Scans (Max ₹2,000 each)</span>
-                    </div>
-                    <p id="splitPaymentSubtext" class="text-[10px] text-amber-900 leading-tight mt-0.5">
-                      Personal UPI scanners accept up to ₹2,000 per scan. Tap each part below to pay with the uploaded scanner:
-                    </p>
-                  </div>
-                </div>
-                <div id="splitPartsTabs" class="grid grid-cols-2 gap-1.5">
-                  <!-- Populated dynamically by pay.js -->
-                </div>
-                <label class="flex items-center gap-2 text-[10px] font-bold text-amber-950 bg-white/80 px-2.5 py-1.5 rounded-lg border border-amber-200 cursor-pointer select-none">
-                  <input type="checkbox" id="splitPartDoneCheckbox" onchange="toggleCurrentSplitPartDone(this.checked)" class="w-3.5 h-3.5 text-emerald-600 rounded border-slate-300">
-                  <span id="splitPartDoneLabel">Mark Part 1 (₹2,000) as paid</span>
-                </label>
-              </div>
-
-              <!-- 📷 METHOD 2: SCAN FIXED FEE MONTHLY QR CODE -->
+              <!-- 📷 METHOD 2: SINGLE FIXED FEE QR SCANNER -->
               <div class="bg-white p-4 sm:p-5 rounded-3xl border-2 border-emerald-500 shadow-md text-center max-w-[320px] mx-auto space-y-3">
                 <div class="flex items-center justify-between gap-1 border-b border-slate-100 pb-1.5">
                   <span class="text-xs font-black text-slate-800 flex items-center gap-1" id="qrCardTitle">
@@ -452,21 +431,11 @@
                   </span>
                 </div>
 
-                <!-- QR Mode Switcher: Uploaded Scanner vs Pre-filled Amount QR -->
-                <div id="qrModeToggleRow" class="bg-slate-100 p-1 rounded-xl grid grid-cols-2 gap-1 text-[10px] font-bold">
-                  <button type="button" id="btnQrModeUploaded" onclick="switchQrMode('custom')" class="py-1.5 px-2 rounded-lg bg-white text-emerald-950 font-black shadow-2xs border border-emerald-300 transition cursor-pointer">
-                    📷 Uploaded QR
-                  </button>
-                  <button type="button" id="btnQrModeDynamic" onclick="switchQrMode('dynamic')" class="py-1.5 px-2 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer">
-                    ⚡ Pre-filled QR
-                  </button>
-                </div>
-
                 <!-- QR Code with verified container -->
                 <div class="bg-white p-2 rounded-2xl border border-slate-200 shadow-inner relative">
                   <img id="qrImageElement" src="/scanner.png" alt="Official Fixed Fee Payment QR Code" class="w-56 h-56 mx-auto object-contain">
                   <div class="absolute bottom-3 left-1/2 -translate-x-1/2 bg-slate-900/90 text-white text-[10px] font-black px-2.5 py-0.5 rounded-full whitespace-nowrap shadow-xs">
-                    🔒 Pay Exact: <span id="qrOverlayAmount">₹2,000</span>
+                    🔒 Pay Exact: <span id="qrOverlayAmount">₹2,310</span>
                   </div>
                 </div>
 
@@ -484,18 +453,15 @@
                   <div class="text-xs font-mono font-bold text-slate-700 truncate" id="portalPayeeVpa">
                     himanshu1461@ptyes
                   </div>
-                  <div class="flex items-center justify-between text-[10px] pt-0.5 gap-1 flex-wrap">
-                    <span id="portalScannerTypeBadge" class="font-bold text-emerald-900 bg-emerald-100 px-1.5 py-0.2 rounded border border-emerald-300">UPI Scanner • Max ₹2,000/scan</span>
-                  </div>
                   <div class="text-[10px] text-emerald-900 font-bold" id="qrAmountHint">
-                    🔒 Pay exact fixed fee using the uploaded scanner above.
+                    🔒 Scan once with Paytm, PhonePe, GPay, or BHIM and pay the exact fixed fee.
                   </div>
                 </div>
 
                 <!-- 1-Tap Copy Shortcuts -->
                 <div class="grid grid-cols-2 gap-2 pt-1">
                   <button type="button" id="btnCopyAmount" onclick="copyAmount()" class="py-2 px-2 text-[11px] font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-xl transition flex items-center justify-center gap-1 active:scale-95 shadow-2xs cursor-pointer">
-                    <span>📋 Copy <span id="btnCopyFeeAmount">₹2,000</span></span>
+                    <span>📋 Copy <span id="btnCopyFeeAmount">₹2,310</span></span>
                   </button>
                   <button type="button" id="btnCopyUpi" onclick="copyUpiVpa()" class="py-2 px-2 text-[11px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-xl transition flex items-center justify-center gap-1 active:scale-95 shadow-2xs cursor-pointer">
                     <span>📋 Copy UPI ID</span>
